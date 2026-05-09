@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: mo-butterfly-db
+    environment:
+      POSTGRES_DB: mo_butterfly
+      POSTGRES_USER: ${DB_USER:-butterfly}
+      POSTGRES_PASSWORD: CHANGEME
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-butterfly} -d mo_butterfly"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  adminer:
+    image: adminer:latest
+    container_name: mo-butterfly-adminer
+    ports:
+      - "8881:8080"
+    depends_on:
+      - db
+
+volumes:
+  postgres_data:

@@ -1,0 +1,132 @@
+<div class="container-fluid py-4">
+  <div class="row">
+    <div class="col-12">
+      <h1 class="h2 mb-4">Missouri Butterfly Species</h1>
+
+      <!-- Search and Filter -->
+      <div class="card mb-4">
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label for="familySelect" class="form-label">Filter by Family</label>
+              <select id="familySelect" class="form-select"
+                [(ngModel)]="selectedFamilyId" (change)="onFamilyChange()">
+                <option [value]="null">All Families</option>
+                <option *ngFor="let family of families" [value]="family.id">
+                  {{ family.commonName }} ({{ family.familyName }})
+                </option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label for="searchInput" class="form-label">Search Species</label>
+              <div class="input-group">
+                <input id="searchInput" type="text" class="form-control"
+                  placeholder="Search by common or scientific name..."
+                  [(ngModel)]="searchQuery" (keyup.enter)="onSearch()">
+                <button class="btn btn-primary" type="button" (click)="onSearch()">Search</button>
+              </div>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+              <button class="btn btn-outline-secondary w-100" (click)="clearSearch()">Clear</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loading -->
+      <div *ngIf="loading" class="loading-spinner text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">Loading...</span>
+        </div>
+      </div>
+
+      <!-- Results Summary -->
+      <div *ngIf="!loading && species.length > 0" class="mb-3 text-muted">
+        Showing {{ species.length }} of {{ totalElements }} species (Page {{ currentPage + 1 }} of {{ totalPages }})
+      </div>
+
+      <!-- Species Grid -->
+      <div *ngIf="!loading && species.length > 0" class="row">
+        <div *ngFor="let sp of species" class="col-sm-6 col-lg-4 mb-4">
+          <div class="card species-card h-100"
+            (click)="goToDetail(sp.id)"
+            role="button" tabindex="0"
+            (keyup.enter)="goToDetail(sp.id)"
+            [attr.aria-label]="'View ' + sp.commonName + ' details'">
+
+            <!-- Photo Header -->
+            <div class="species-card-photo">
+              <img
+                *ngIf="getPhotoUrl(sp.id)"
+                [src]="getPhotoUrl(sp.id)!"
+                [alt]="sp.commonName"
+                class="species-card-img"
+                loading="lazy">
+              <div *ngIf="!getPhotoUrl(sp.id) && !isPhotoLoading(sp.id)"
+                class="text-center text-muted p-3">
+                <div class="species-card-placeholder">🦋</div>
+                <small>No photo</small>
+              </div>
+              <div *ngIf="isPhotoLoading(sp.id)" class="text-center text-muted">
+                <div class="spinner-border spinner-border-sm" role="status"></div>
+              </div>
+            </div>
+
+            <!-- Card Body -->
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <h5 class="card-title mb-1">{{ sp.commonName }}</h5>
+                <span class="conservation-status" [ngClass]="getConservationStatusClass(sp.conservationStatus)">
+                  {{ sp.conservationStatus.replace('_', ' ') }}
+                </span>
+              </div>
+
+              <h6 class="card-subtitle mb-3 text-muted fst-italic">{{ sp.scientificName }}</h6>
+
+              <div class="row g-2 small">
+                <div class="col-6">
+                  <strong>Family:</strong><br>{{ sp.familyCommonName }}
+                </div>
+                <div class="col-6">
+                  <strong>Wingspan:</strong><br>{{ sp.wingspanMinMm }}–{{ sp.wingspanMaxMm }}mm
+                </div>
+                <div class="col-6">
+                  <strong>Flight Period:</strong><br>
+                  {{ getMonthName(sp.flightPeriodStart) }} – {{ getMonthName(sp.flightPeriodEnd) }}
+                </div>
+                <div class="col-6">
+                  <strong>Broods:</strong><br>{{ sp.broodsPerYear }} per year
+                </div>
+              </div>
+
+              <div *ngIf="sp.speciesOfGreatestConcern" class="mt-2">
+                <span class="badge bg-danger">Species of Greatest Concern</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- No Results -->
+      <div *ngIf="!loading && species.length === 0" class="text-center py-5">
+        <h4>No species found</h4>
+        <p class="text-muted">Try adjusting your search criteria</p>
+      </div>
+
+      <!-- Pagination -->
+      <nav *ngIf="!loading && totalPages > 1" aria-label="Species pagination">
+        <ul class="pagination justify-content-center">
+          <li class="page-item" [class.disabled]="currentPage === 0">
+            <button class="page-link" (click)="previousPage()" [disabled]="currentPage === 0">Previous</button>
+          </li>
+          <li class="page-item active">
+            <span class="page-link">{{ currentPage + 1 }} of {{ totalPages }}</span>
+          </li>
+          <li class="page-item" [class.disabled]="currentPage >= totalPages - 1">
+            <button class="page-link" (click)="nextPage()" [disabled]="currentPage >= totalPages - 1">Next</button>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </div>
+</div>

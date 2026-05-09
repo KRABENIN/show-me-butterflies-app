@@ -1,0 +1,99 @@
+/* Custom CSS variables for Missouri Butterfly theme */
+:root {
+  --primary-color: #2c5530;    /* Forest green for conservation theme */
+  --secondary-color: #ff8c00;  /* Monarch orange */
+  --accent-color: #87ceeb;     /* Sky blue */
+  --success-color: #28a745;
+  --warning-color: #ffc107;
+  --danger-color: #dc3545;
+  --light-bg: #f8f9fa;
+  --dark-text: #343a40;
+}
+
+/* Override Bootstrap primary color */
+.btn-primary {
+  background-color: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+.btn-primary:hover {
+  background-color: #1a3d1e;
+  border-color: #1a3d1e;
+}
+
+/* Custom app styles */
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-color: var(--light-bg);
+}
+
+.navbar-brand {
+  font-weight: 600;
+  color: var(--primary-color) !important;
+}
+
+.card {
+  border: none;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  transition: box-shadow 0.3s ease;
+}
+
+.card:hover {
+  box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+}
+
+.species-card {
+  margin-bottom: 1rem;
+}
+
+.conservation-status {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+}
+
+.status-stable { background-color: #d4edda; color: #155724; }
+.status-uncommon { background-color: #fff3cd; color: #856404; }
+.status-rare { background-color: #f8d7da; color: #721c24; }
+.status-very-rare { background-color: #f5c6cb; color: #721c24; }
+.status-extirpated { background-color: #f1b0b7; color: #721c24; }
+.status-special-concern { background-color: #d1ecf1; color: #0c5460; }
+.status-threatened { background-color: #f8d7da; color: #721c24; }
+.status-immigrant { background-color: #e2e3e5; color: #383d41; }
+
+.species-of-concern {
+  color: var(--danger-color);
+  font-weight: 600;
+}
+
+.offline-indicator {
+  position: fixed;
+  top: 60px;
+  right: 1rem;
+  z-index: 1050;
+  padding: 0.5rem 1rem;
+  background-color: var(--warning-color);
+  color: white;
+  border-radius: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.loading-spinner {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 200px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .species-card {
+    margin-bottom: 0.75rem;
+  }
+  
+  .card-body {
+    padding: 1rem;
+  }
+}

@@ -1,0 +1,9 @@
+/* surveys-list.component.scss */
+
+.list-group-item {
+  transition: background-color 0.15s ease-in-out;
+  
+  &:hover {
+    background-color: #f8f9fa;
+  }
+}

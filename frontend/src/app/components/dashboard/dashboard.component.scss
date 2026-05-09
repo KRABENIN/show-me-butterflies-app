@@ -1,0 +1,208 @@
+// dashboard.component.scss
+
+// ========== Page Header ==========
+.page-header {
+  background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+  color: #fff;
+}
+
+.kicker {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.85;
+  margin-bottom: 0.25rem;
+}
+
+.headline {
+  font-weight: 800;
+}
+
+.subhead {
+  opacity: 0.9;
+}
+
+// ========== Stat Cards ==========
+.stat-card {
+  background: white;
+  border-radius: 1rem;
+  padding: 1.5rem;
+  text-align: center;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  height: 100%;
+
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+  }
+
+  &.active {
+    background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+    border: 2px solid #28a745;
+  }
+
+  .stat-icon {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .stat-value {
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: #28a745;
+    line-height: 1;
+    margin-bottom: 0.25rem;
+  }
+
+  .stat-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #6c757d;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+  }
+
+  .stat-subtext {
+    margin-top: 0.4rem;
+    font-size: 0.8rem;
+    color: #6c757d;
+  }
+}
+
+.est-pill {
+  font-size: 0.65rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.06);
+  color: #6c757d;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+// ========== Cards ==========
+.card {
+  border: 1px solid #e9ecef;
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+.card-header {
+  background-color: white;
+  border-bottom: 1px solid #e9ecef;
+  padding: 1rem 1.25rem;
+}
+
+.border-dashed {
+  border-style: dashed !important;
+  border-color: #adb5bd !important;
+}
+
+// ========== User Avatar ==========
+.user-avatar-large {
+  width: 64px;
+  height: 64px;
+  background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+  color: white;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+// ========== Recent Surveys Row ==========
+.survey-row {
+  padding: 1rem 1.25rem;
+
+  .survey-title {
+    font-weight: 700;
+  }
+
+  .survey-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    line-height: 1.2;
+  }
+
+  .dot {
+    opacity: 0.5;
+  }
+
+  .count-pill {
+    min-width: 2.25rem;
+    height: 2rem;
+    padding: 0 0.6rem;
+    border-radius: 999px;
+    background: rgba(40, 167, 69, 0.12);
+    color: #198754;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+  }
+
+  .chev {
+    font-size: 1.25rem;
+    opacity: 0.6;
+  }
+}
+
+// ========== List Group ==========
+.list-group-item {
+  border-left: none;
+  border-right: none;
+
+  &:first-child {
+    border-top: none;
+  }
+}
+
+// ========== Responsive ==========
+@media (max-width: 767.98px) {
+  .stat-card {
+    padding: 1rem;
+
+    .stat-icon {
+      font-size: 1.5rem;
+    }
+
+    .stat-value {
+      font-size: 1.75rem;
+    }
+
+    .stat-label {
+      font-size: 0.65rem;
+    }
+  }
+
+  .survey-row .chev {
+    display: none;
+  }
+}
+
+/* Phase 4: Clickable stat card styles */
+.clickable-stat {
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+  }
+
+  &:focus {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: 2px;
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+}

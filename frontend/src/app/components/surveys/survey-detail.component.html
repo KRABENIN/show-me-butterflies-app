@@ -1,0 +1,340 @@
+<!-- Loading -->
+<div *ngIf="loading" class="text-center py-5">
+  <div class="spinner-border text-success" role="status">
+    <span class="visually-hidden">Loading...</span>
+  </div>
+</div>
+
+<!-- Survey Details -->
+<div *ngIf="!loading && survey">
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
+    <div>
+      <a routerLink="/surveys" class="text-decoration-none text-muted mb-2 d-block">← Back to Surveys</a>
+      <h1 class="h3 mb-1">Survey: {{ formatDate(survey.startedAt) }}</h1>
+      <div class="d-flex gap-2 flex-wrap">
+        <span class="badge" [class.bg-success]="survey.open" [class.bg-secondary]="!survey.open">
+          {{ survey.open ? 'Open' : 'Closed' }}
+        </span>
+        <span *ngIf="survey.localOnly" class="badge bg-warning text-dark" title="Not yet synced">⏳ Pending Sync</span>
+        <span *ngIf="survey.researchSurvey" class="badge bg-primary">Research Survey</span>
+      </div>
+    </div>
+
+    <div class="d-flex gap-2 flex-wrap">
+      <button class="btn btn-outline-secondary" (click)="openEditModal()">✏ Edit</button>
+      <button *ngIf="survey.open" class="btn btn-outline-secondary" (click)="closeSurvey()">Close Survey</button>
+      <button class="btn btn-outline-danger" (click)="openDeleteModal()" title="Permanently delete this survey">🗑 Delete</button>
+    </div>
+  </div>
+
+  <!-- Survey Info Card -->
+  <div class="card mb-4">
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-6">
+          <p class="mb-1"><strong>Started:</strong> {{ formatDate(survey.startedAt) }}</p>
+          <p *ngIf="survey.endedAt" class="mb-1"><strong>Ended:</strong> {{ formatDate(survey.endedAt) }}</p>
+          <p class="mb-1">
+            <strong>Location:</strong>
+            <span *ngIf="survey.siteName"> {{ survey.siteName }}</span>
+            <span *ngIf="survey.locationName && !survey.siteName"> {{ survey.locationName }}</span>
+            <span *ngIf="survey.lat && survey.lng && !survey.locationName && !survey.siteName">
+              {{ survey.lat | number:'1.5-5' }}, {{ survey.lng | number:'1.5-5' }}
+            </span>
+            <span *ngIf="!survey.siteName && !survey.locationName && !survey.lat" class="text-muted"> Not recorded</span>
+          </p>
+          <p *ngIf="survey.observersCount" class="mb-1"><strong>Observers:</strong> {{ survey.observersCount }}</p>
+          <p *ngIf="survey.durationMinutes" class="mb-1"><strong>Duration:</strong> {{ survey.durationMinutes }} min</p>
+          <p *ngIf="survey.distanceMeters" class="mb-1"><strong>Distance:</strong> {{ survey.distanceMeters }} m</p>
+        </div>
+        <div class="col-md-6">
+          <p *ngIf="survey.habitatType" class="mb-1"><strong>Habitat:</strong> {{ survey.habitatType }}</p>
+          <p *ngIf="survey.weatherStatus" class="mb-1">
+            <strong>Weather:</strong> {{ survey.weatherStatus }}
+            <span *ngIf="survey.cloudCoverPct !== null && survey.cloudCoverPct !== undefined"> — {{ survey.cloudCoverPct }}% cloud</span>
+          </p>
+          <p *ngIf="survey.tempF" class="mb-1"><strong>Temperature:</strong> {{ survey.tempF }}°F</p>
+          <p *ngIf="survey.windMph" class="mb-1">
+            <strong>Wind:</strong> {{ survey.windMph }} mph
+            <span *ngIf="survey.windDirection"> {{ survey.windDirection }}</span>
+          </p>
+          <p *ngIf="survey.participantsFreeText" class="mb-1"><strong>Participants:</strong> {{ survey.participantsFreeText }}</p>
+          <p *ngIf="survey.notes" class="mb-0"><strong>Notes:</strong> {{ survey.notes }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Observations Section -->
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h4 mb-0">Observations ({{ observations.length }})</h2>
+    <button *ngIf="survey.open" class="btn btn-success" (click)="openAddModal()">+ Add Observation</button>
+  </div>
+
+  <!-- Empty State -->
+  <div *ngIf="observations.length === 0" class="text-center py-5 bg-light rounded">
+    <span class="display-1">🦋</span>
+    <h4 class="mt-2">No observations yet</h4>
+    <p class="text-muted">Record the butterflies you see during this survey.</p>
+    <button *ngIf="survey.open" class="btn btn-success" (click)="openAddModal()">Add Your First Observation</button>
+  </div>
+
+  <!-- Observations List -->
+  <div *ngIf="observations.length > 0" class="list-group">
+    <div *ngFor="let obs of observations" class="list-group-item">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <h5 class="mb-0">{{ obs.speciesCommonName }}</h5>
+            <span *ngIf="obs.localOnly" class="badge bg-warning text-dark" title="Not yet synced">⏳</span>
+          </div>
+          <p class="text-muted mb-1 fst-italic">{{ obs.speciesScientificName }}</p>
+          <small class="text-muted">{{ obs.familyName }} • {{ formatTime(obs.observedAt) }}</small>
+          <div class="d-flex flex-wrap gap-1 mt-1">
+            <span *ngIf="obs.lifeStage" class="badge text-bg-light">{{ obs.lifeStage | titlecase }}</span>
+            <span *ngIf="obs.sex" class="badge text-bg-light">{{ obs.sex | titlecase }}</span>
+            <span *ngIf="obs.confidence" class="badge text-bg-light">{{ obs.confidence | titlecase }} conf.</span>
+          </div>
+          <p *ngIf="obs.notes" class="mb-0 mt-1 small">{{ obs.notes }}</p>
+        </div>
+        <div class="text-end">
+          <div class="h4 mb-0 text-success">{{ obs.count }}</div>
+          <small class="text-muted">{{ obs.count === 1 ? 'individual' : 'individuals' }}</small>
+          <div class="mt-2">
+            <button class="btn btn-sm btn-outline-danger" (click)="deleteObservation(obs)" title="Delete">🗑</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ADD OBSERVATION MODAL ===== -->
+<div *ngIf="showAddModal" class="modal-backdrop fade show"></div>
+<div *ngIf="showAddModal" class="modal fade show d-block" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Add Observation</h5>
+        <button type="button" class="btn-close" (click)="closeAddModal()"></button>
+      </div>
+      <div class="modal-body">
+
+        <!-- Species Search -->
+        <div class="mb-3 position-relative">
+          <label class="form-label">Species <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" [(ngModel)]="speciesSearchQuery"
+            (input)="searchSpecies()" placeholder="Search by name..."
+            [disabled]="addingObservation">
+          <div *ngIf="speciesResults.length > 0"
+            class="list-group position-absolute w-100 shadow-sm"
+            style="z-index:1000;max-height:200px;overflow-y:auto">
+            <button *ngFor="let sp of speciesResults" type="button"
+              class="list-group-item list-group-item-action"
+              (click)="selectSpecies(sp)">
+              <strong>{{ sp.commonName }}</strong><br>
+              <small class="text-muted fst-italic">{{ sp.scientificName }}</small>
+            </button>
+          </div>
+          <div *ngIf="selectedSpecies" class="mt-2 p-2 bg-success bg-opacity-10 rounded">
+            <strong>{{ selectedSpecies.commonName }}</strong>
+            <span class="text-muted fst-italic ms-2">{{ selectedSpecies.scientificName }}</span>
+          </div>
+        </div>
+
+        <!-- Count -->
+        <div class="mb-3">
+          <label class="form-label">Count <span class="text-danger">*</span></label>
+          <input type="number" class="form-control" [(ngModel)]="observationCount" min="1" [disabled]="addingObservation">
+        </div>
+
+        <!-- Notes -->
+        <div class="mb-3">
+          <label class="form-label">Notes</label>
+          <textarea class="form-control" [(ngModel)]="observationNotes" rows="2"
+            placeholder="Behavior, location details, etc." [disabled]="addingObservation"></textarea>
+        </div>
+
+        <!-- Additional Details -->
+        <details class="mb-3">
+          <summary class="text-muted small fw-semibold" style="cursor:pointer">Additional Details (optional)</summary>
+          <div class="pt-3">
+            <div class="row g-3">
+              <div class="col-6">
+                <label class="form-label small">Life Stage</label>
+                <select class="form-select form-select-sm" [(ngModel)]="observationLifeStage" [disabled]="addingObservation">
+                  <option value="">--</option>
+                  <option value="EGG">Egg</option>
+                  <option value="LARVA">Larva</option>
+                  <option value="PUPA">Pupa</option>
+                  <option value="ADULT">Adult</option>
+                  <option value="UNKNOWN">Unknown</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label small">Sex</label>
+                <select class="form-select form-select-sm" [(ngModel)]="observationSex" [disabled]="addingObservation">
+                  <option value="">--</option>
+                  <option value="MALE">Male</option>
+                  <option value="FEMALE">Female</option>
+                  <option value="UNKNOWN">Unknown</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label small">ID Confidence</label>
+                <select class="form-select form-select-sm" [(ngModel)]="observationConfidence" [disabled]="addingObservation">
+                  <option value="">--</option>
+                  <option value="LOW">Low</option>
+                  <option value="MEDIUM">Medium</option>
+                  <option value="HIGH">High</option>
+                </select>
+              </div>
+              <div class="col-12">
+                <label class="form-label small">Behavior</label>
+                <input type="text" class="form-control form-control-sm" [(ngModel)]="observationBehavior"
+                  maxlength="255" placeholder="e.g., nectaring, basking" [disabled]="addingObservation">
+              </div>
+              <div class="col-6">
+                <label class="form-label small">Host Plant</label>
+                <input type="text" class="form-control form-control-sm" [(ngModel)]="observationHostPlant"
+                  maxlength="255" placeholder="e.g., milkweed" [disabled]="addingObservation">
+              </div>
+              <div class="col-6">
+                <label class="form-label small">Microhabitat</label>
+                <input type="text" class="form-control form-control-sm" [(ngModel)]="observationMicrohabitat"
+                  maxlength="255" placeholder="e.g., meadow edge" [disabled]="addingObservation">
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeAddModal()" [disabled]="addingObservation">Cancel</button>
+        <button type="button" class="btn btn-success" (click)="submitObservation()"
+          [disabled]="!selectedSpecies || observationCount < 1 || addingObservation">
+          <span *ngIf="addingObservation" class="spinner-border spinner-border-sm me-2"></span>
+          Add Observation
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== EDIT SURVEY MODAL ===== -->
+<div *ngIf="showEditModal" class="modal-backdrop fade show"></div>
+<div *ngIf="showEditModal" class="modal fade show d-block" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">✏ Edit Survey</h5>
+        <button type="button" class="btn-close" (click)="closeEditModal()" [disabled]="saving"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Location Name</label>
+            <input type="text" class="form-control" [(ngModel)]="editForm.locationName"
+              placeholder="e.g., Shaw Nature Reserve" maxlength="255" [disabled]="saving">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Habitat Type</label>
+            <input type="text" class="form-control" [(ngModel)]="editForm.habitatType"
+              maxlength="100" placeholder="e.g., Tallgrass prairie" [disabled]="saving">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Observers</label>
+            <input type="number" class="form-control" [(ngModel)]="editForm.observersCount" min="1" [disabled]="saving">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Duration (min)</label>
+            <input type="number" class="form-control" [(ngModel)]="editForm.durationMinutes" min="1" [disabled]="saving">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Distance (m)</label>
+            <input type="number" class="form-control" [(ngModel)]="editForm.distanceMeters" min="0" [disabled]="saving">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Area (m²)</label>
+            <input type="number" class="form-control" [(ngModel)]="editForm.areaSqMeters" min="0" [disabled]="saving">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Sky Conditions</label>
+            <select class="form-select" [(ngModel)]="editForm.weatherStatus" [disabled]="saving">
+              <option value="">-- Select --</option>
+              <option *ngFor="let opt of weatherStatusOptions" [value]="opt">{{ opt }}</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Temp (°F)</label>
+            <input type="number" class="form-control" [(ngModel)]="editForm.tempF" [disabled]="saving">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Cloud Cover (%)</label>
+            <input type="number" class="form-control" [(ngModel)]="editForm.cloudCoverPct" min="0" max="100" [disabled]="saving">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Wind (mph)</label>
+            <input type="number" class="form-control" [(ngModel)]="editForm.windMph" min="0" [disabled]="saving">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Wind Direction</label>
+            <select class="form-select" [(ngModel)]="editForm.windDirection" [disabled]="saving">
+              <option value="">-- Select --</option>
+              <option *ngFor="let dir of windDirectionOptions" [value]="dir">{{ dir }}</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Participants</label>
+            <input type="text" class="form-control" [(ngModel)]="editForm.participantsFreeText"
+              maxlength="500" placeholder="e.g., Jane Smith, John Doe" [disabled]="saving">
+          </div>
+          <div class="col-12">
+            <label class="form-label">Notes</label>
+            <textarea class="form-control" [(ngModel)]="editForm.notes" rows="3"
+              placeholder="General notes, conditions, etc." [disabled]="saving"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeEditModal()" [disabled]="saving">Cancel</button>
+        <button type="button" class="btn btn-success" (click)="saveEdit()" [disabled]="saving">
+          <span *ngIf="saving" class="spinner-border spinner-border-sm me-2"></span>
+          Save Changes
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== DELETE SURVEY MODAL ===== -->
+<div *ngIf="showDeleteModal" class="modal-backdrop fade show"></div>
+<div *ngIf="showDeleteModal" class="modal fade show d-block" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-danger">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title">🗑 Delete Survey</h5>
+        <button type="button" class="btn-close btn-close-white" (click)="closeDeleteModal()" [disabled]="deleting"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-danger mb-3">
+          <strong>⚠ This action is permanent.</strong> All {{ survey?.observationCount ?? 0 }} observations in this survey will be deleted and cannot be recovered.
+        </div>
+        <p class="mb-3">To confirm, enter your account password:</p>
+        <div class="mb-3">
+          <label class="form-label">Password</label>
+          <input type="password" class="form-control" [(ngModel)]="deletePassword"
+            placeholder="Your account password" [disabled]="deleting"
+            (keyup.enter)="confirmDelete()">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeDeleteModal()" [disabled]="deleting">Cancel</button>
+        <button type="button" class="btn btn-danger" (click)="confirmDelete()" [disabled]="!deletePassword.trim() || deleting">
+          <span *ngIf="deleting" class="spinner-border spinner-border-sm me-2"></span>
+          {{ deleting ? 'Deleting...' : 'Permanently Delete Survey' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,7 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/mo_butterfly
+    username: tylerthomas
+    password: CHANGEME
+flyway:
+  enabled: true         # turn migrations on for your local runs

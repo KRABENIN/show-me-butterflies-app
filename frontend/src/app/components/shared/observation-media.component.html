@@ -1,0 +1,88 @@
+<!-- Error -->
+<div *ngIf="error" class="alert alert-danger alert-dismissible py-2 mb-2" role="alert">
+  <small>{{ error }}</small>
+  <button type="button" class="btn-close btn-sm" (click)="error = null"></button>
+</div>
+
+<!-- Media Gallery -->
+<div class="media-gallery">
+  <!-- Loading -->
+  <div *ngIf="loading" class="text-center py-2">
+    <div class="spinner-border spinner-border-sm text-secondary" role="status"></div>
+  </div>
+
+  <!-- Media Grid -->
+  <div *ngIf="!loading" class="d-flex flex-wrap gap-2 align-items-start">
+    <!-- Existing Media -->
+    <div 
+      *ngFor="let media of allMedia; let i = index" 
+      class="media-thumbnail"
+      [class.pending]="media.type === 'pending'"
+      (click)="openLightbox(media, i)">
+      <img *ngIf="media.url" [src]="media.url" alt="Observation photo">
+      
+      <!-- Status Badge -->
+      <span *ngIf="media.type === 'pending'" class="status-badge pending">
+        ⏳
+      </span>
+      <span *ngIf="media.type === 'cached'" class="status-badge cached">
+        📥
+      </span>
+    </div>
+
+    <!-- Add Photo Button -->
+    <label *ngIf="canUpload" class="add-photo-btn" [class.disabled]="uploading">
+      <input 
+        type="file" 
+        accept="image/*" 
+        multiple 
+        hidden
+        [disabled]="uploading"
+        (change)="onFileSelected($event)">
+      <span *ngIf="!uploading">📷</span>
+      <span *ngIf="uploading" class="spinner-border spinner-border-sm"></span>
+    </label>
+  </div>
+
+  <!-- Empty State (only if can upload) -->
+  <div *ngIf="!loading && allMedia.length === 0 && !canUpload" class="text-muted small">
+    No photos
+  </div>
+</div>
+
+<!-- Lightbox Modal -->
+<div *ngIf="selectedMedia" class="lightbox-overlay" (click)="closeLightbox()">
+  <div class="lightbox-content" (click)="$event.stopPropagation()">
+    <button class="lightbox-close" (click)="closeLightbox()">×</button>
+    
+    <button 
+      *ngIf="selectedIndex > 0"
+      class="lightbox-nav lightbox-prev" 
+      (click)="prevMedia()">
+      ‹
+    </button>
+    
+    <img *ngIf="selectedMedia?.url" [src]="selectedMedia.url" alt="Photo">
+    
+    <button 
+      *ngIf="selectedIndex < allMedia.length - 1"
+      class="lightbox-nav lightbox-next" 
+      (click)="nextMedia()">
+      ›
+    </button>
+
+    <div class="lightbox-footer">
+      <span class="lightbox-counter">{{ selectedIndex + 1 }} / {{ allMedia.length }}</span>
+      
+      <span *ngIf="selectedMedia.type === 'pending'" class="badge bg-warning text-dark">
+        Pending Upload
+      </span>
+      
+      <button 
+        class="btn btn-sm btn-outline-danger ms-auto"
+        (click)="deleteMedia(allMedia[selectedIndex])">
+        🗑 Delete
+      </button>
+    </div>
+  </div>
+</div>

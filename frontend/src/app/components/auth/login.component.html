@@ -1,0 +1,86 @@
+<div class="row justify-content-center">
+  <div class="col-md-6 col-lg-4">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <h2 class="card-title text-center mb-4">
+          {{ isLoginMode ? 'Login' : 'Create Account' }}
+        </h2>
+
+        <div *ngIf="error" class="alert alert-danger" role="alert">
+          {{ error }}
+        </div>
+
+        <div *ngIf="success" class="alert alert-success" role="alert">
+          {{ success }}
+        </div>
+
+        <form (ngSubmit)="onSubmit()">
+          <div class="mb-3">
+            <label for="email" class="form-label">Email</label>
+            <input 
+              type="email" 
+              class="form-control" 
+              id="email" 
+              [(ngModel)]="email"
+              name="email"
+              placeholder="you@example.com"
+              required
+              [disabled]="loading">
+          </div>
+
+          <div class="mb-3">
+            <label for="password" class="form-label">Password</label>
+            <input 
+              type="password" 
+              class="form-control" 
+              id="password"
+              [(ngModel)]="password"
+              name="password"
+              placeholder="••••••••"
+              required
+              [disabled]="loading">
+            <div *ngIf="!isLoginMode" class="form-text">
+              Must be at least 8 characters
+            </div>
+          </div>
+
+          <div *ngIf="!isLoginMode" class="mb-3">
+            <label for="confirmPassword" class="form-label">Confirm Password</label>
+            <input 
+              type="password" 
+              class="form-control" 
+              id="confirmPassword"
+              [(ngModel)]="confirmPassword"
+              name="confirmPassword"
+              placeholder="••••••••"
+              required
+              [disabled]="loading">
+          </div>
+
+          <button 
+            type="submit" 
+            class="btn btn-success w-100 mb-3"
+            [disabled]="loading">
+            <span *ngIf="loading" class="spinner-border spinner-border-sm me-2"></span>
+            {{ isLoginMode ? 'Login' : 'Create Account' }}
+          </button>
+        </form>
+
+        <div class="text-center">
+          <button 
+            class="btn btn-link text-decoration-none"
+            (click)="toggleMode()"
+            [disabled]="loading">
+            {{ isLoginMode ? "Don't have an account? Sign up" : 'Already have an account? Login' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <p class="text-center text-muted mt-4">
+      <a routerLink="/field-guide" class="text-decoration-none">
+        ← Back to Field Guide
+      </a>
+    </p>
+  </div>
+</div>

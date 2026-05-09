@@ -1,0 +1,76 @@
+<!-- Sync Status Bar (shown when offline or pending) -->
+<div 
+  *ngIf="!syncService.isOnline() || syncService.pendingCount() > 0"
+  class="sync-status-bar"
+  [class.offline]="!syncService.isOnline()"
+  [class.pending]="syncService.isOnline() && syncService.pendingCount() > 0"
+  [class.syncing]="syncService.isSyncing()">
+  
+  <div class="status-content">
+    <!-- Offline indicator -->
+    <span *ngIf="!syncService.isOnline()" class="status-icon">
+      📴
+    </span>
+    
+    <!-- Online but syncing -->
+    <span *ngIf="syncService.isOnline() && syncService.isSyncing()" class="status-icon">
+      🔄
+    </span>
+    
+    <!-- Online with pending items -->
+    <span *ngIf="syncService.isOnline() && !syncService.isSyncing() && syncService.pendingCount() > 0" class="status-icon">
+      ⏳
+    </span>
+    
+    <!-- Syncing spinner -->
+    <span *ngIf="syncService.isSyncing()" class="spinner-border spinner-border-sm"></span>
+    
+    <!-- Status text -->
+    <span class="status-text">
+      <ng-container *ngIf="!syncService.isOnline()">
+        Offline - changes saved locally
+      </ng-container>
+      <ng-container *ngIf="syncService.isOnline() && syncService.isSyncing()">
+        Syncing...
+      </ng-container>
+      <ng-container *ngIf="syncService.isOnline() && !syncService.isSyncing() && syncService.pendingCount() > 0">
+        {{ syncService.pendingCount() }} pending change{{ syncService.pendingCount() > 1 ? 's' : '' }}
+      </ng-container>
+    </span>
+    
+    <!-- Sync button (when online with pending items and not currently syncing) -->
+    <button 
+      *ngIf="syncService.isOnline() && syncService.pendingCount() > 0 && !syncService.isSyncing()"
+      class="btn btn-sm btn-light ms-2"
+      (click)="triggerSync()">
+      Sync Now
+    </button>
+  </div>
+</div>
+
+<!-- Toast Notifications -->
+<div class="toast-container" aria-live="polite" aria-atomic="true">
+  <div 
+    *ngFor="let toast of toasts"
+    class="toast show"
+    [class.toast-success]="toast.type === 'success'"
+    [class.toast-error]="toast.type === 'error'"
+    [class.toast-info]="toast.type === 'info'"
+    role="alert">
+    <div class="toast-body">
+      <span class="toast-icon">
+        <ng-container *ngIf="toast.type === 'success'">✓</ng-container>
+        <ng-container *ngIf="toast.type === 'error'">✕</ng-container>
+        <ng-container *ngIf="toast.type === 'info'">ℹ</ng-container>
+      </span>
+      <span class="toast-message">{{ toast.message }}</span>
+      <button 
+        type="button" 
+        class="toast-close" 
+        (click)="dismissToast(toast.id)"
+        aria-label="Close">
+        ×
+      </button>
+    </div>
+  </div>
+</div>

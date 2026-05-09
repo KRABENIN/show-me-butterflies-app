@@ -1,0 +1,161 @@
+.filter-card {
+  border: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  
+  .card-body {
+    padding: 1rem;
+  }
+}
+
+.observation-card {
+  border: 1px solid #e9ecef;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+  
+  &:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    transform: translateY(-1px);
+  }
+  
+  .card-body {
+    padding: 1rem;
+  }
+}
+
+.species-thumb {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+
+  .thumb-placeholder {
+    font-size: 1.5rem;
+  }
+
+  .thumb-spinner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 8px;
+    display: block;
+  }
+}
+
+.count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #198754;
+  color: white;
+  font-weight: 600;
+  
+  .count-value {
+    font-size: 1.1rem;
+  }
+}
+
+.min-w-0 {
+  min-width: 0;
+}
+
+.hover-underline:hover {
+  text-decoration: underline !important;
+}
+
+// Badge adjustments
+.badge {
+  font-weight: 500;
+  font-size: 0.7rem;
+  padding: 0.35em 0.6em;
+}
+
+// Pagination
+.pagination {
+  .page-link {
+    border-radius: 0.375rem;
+    margin: 0 2px;
+    border: none;
+    color: #198754;
+    
+    &:hover {
+      background-color: #e8f5e9;
+      color: #198754;
+    }
+  }
+  
+  .page-item.active .page-link {
+    background-color: #198754;
+    color: white;
+  }
+  
+  .page-item.disabled .page-link {
+    color: #adb5bd;
+    background-color: transparent;
+  }
+}
+
+// Responsive adjustments
+@media (max-width: 767.98px) {
+  .observation-card {
+    .card-body {
+      padding: 0.75rem;
+    }
+  }
+  
+  .species-thumb {
+    width: 40px;
+    height: 40px;
+    
+    .thumb-placeholder {
+      font-size: 1.25rem;
+    }
+  }
+  
+  .count-badge {
+    width: 32px;
+    height: 32px;
+    
+    .count-value {
+      font-size: 0.9rem;
+    }
+  }
+  
+  .filter-card .card-body {
+    padding: 0.75rem;
+  }
+}
+
+// Empty state
+.display-1 {
+  opacity: 0.7;
+}
+
+// Spinner
+.spinner-border {
+  width: 3rem;
+  height: 3rem;
+}
+
+/* Phase 4: Clickable card styles */
+.clickable-card {
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  &:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+  &:focus { outline: 2px solid var(--bs-primary); outline-offset: 2px; }
+  &:active { transform: translateY(0); }
+}

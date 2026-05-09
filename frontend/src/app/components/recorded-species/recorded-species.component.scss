@@ -1,0 +1,23 @@
+.recorded-species-page {
+  min-height: 100vh;
+  background-color: #f8f9fa;
+}
+
+.page-header {
+  background: white;
+  border-bottom: 1px solid #dee2e6;
+}
+
+.species-item {
+  cursor: pointer;
+  transition: background-color 0.2s;
+
+  &:hover {
+    background-color: #f8f9fa;
+  }
+
+  h6 {
+    font-weight: 600;
+    color: #212529;
+  }
+}

@@ -1,0 +1,24 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/mo_butterfly_test
+    username: butterfly
+    password: CHANGEME
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+
+jwt:
+  secret: CHANGEME
+  expiration-ms: 3600000
+
+app:
+  base-url: http://localhost:8080
+
+logging:
+  level:
+    org.mobutterfly: DEBUG
+    org.springframework.security: WARN

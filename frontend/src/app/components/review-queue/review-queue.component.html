@@ -1,0 +1,205 @@
+<div class="review-queue-page">
+  <!-- Page Header -->
+  <div class="page-header bg-white border-bottom">
+    <div class="container py-4">
+      <div class="row align-items-center">
+        <div class="col">
+          <h1 class="h3 mb-1">
+            <span class="me-2">🔍</span>Review Queue
+          </h1>
+          <p class="text-muted mb-0">Verify observations submitted to your projects</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container py-4">
+    <!-- Project Selector -->
+    <div class="card mb-4" *ngIf="!noProjectsAvailable">
+      <div class="card-body">
+        <div class="row align-items-center">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold mb-2">
+              <span class="me-1">📋</span>Select Project
+            </label>
+            <select 
+              class="form-select"
+              [(ngModel)]="selectedProjectId"
+              (ngModelChange)="onProjectChange()"
+              [disabled]="loadingProjects">
+              <option [ngValue]="null" disabled>-- Select a project --</option>
+              <option *ngFor="let project of myProjects" [value]="project.id">
+                {{ project.name }}
+                <ng-container *ngIf="project.groupName"> ({{ project.groupName }})</ng-container>
+              </option>
+            </select>
+            <small *ngIf="loadingProjects" class="text-muted">Loading projects...</small>
+          </div>
+          <div class="col-md-6 text-md-end mt-3 mt-md-0">
+            <div *ngIf="selectedProject" class="text-muted small">
+              <span *ngIf="selectedProject.description" class="d-block">
+                {{ selectedProject.description }}
+              </span>
+              <span *ngIf="selectedProject.observationCount !== null && selectedProject.observationCount !== undefined">
+                {{ selectedProject.observationCount }} total observations
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- No Projects Available -->
+    <div *ngIf="noProjectsAvailable" class="text-center py-5">
+      <div class="display-1 mb-3">📋</div>
+      <h3>No Projects Found</h3>
+      <p class="text-muted mb-4">
+        You need to be a member of a project to review observations.<br>
+        Create or join a project in a group first.
+      </p>
+      <a routerLink="/groups" class="btn btn-success btn-lg">
+        <span class="me-2">👥</span>Go to Groups
+      </a>
+    </div>
+
+    <!-- Main Content (when projects available) -->
+    <ng-container *ngIf="!noProjectsAvailable">
+      <!-- Error Alert -->
+      <div *ngIf="error" class="alert alert-danger alert-dismissible">
+        {{ error }}
+        <button type="button" class="btn-close" (click)="error = null"></button>
+      </div>
+
+      <!-- Loading State -->
+      <div *ngIf="loading" class="text-center py-5">
+        <div class="spinner-border text-success mb-3" role="status">
+          <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="text-muted">Loading review queue...</p>
+      </div>
+
+      <!-- Empty State -->
+      <div *ngIf="!loading && !error && observations.length === 0 && selectedProjectId" class="text-center py-5">
+        <div class="display-1 mb-3">✅</div>
+        <h4>All Caught Up!</h4>
+        <p class="text-muted mb-0">
+          No pending observations to review in this project.
+        </p>
+      </div>
+
+      <!-- No Project Selected -->
+      <div *ngIf="!loading && !selectedProjectId && myProjects.length > 0" class="text-center py-5">
+        <div class="display-1 mb-3">👆</div>
+        <h4>Select a Project</h4>
+        <p class="text-muted mb-0">
+          Choose a project above to view its review queue.
+        </p>
+      </div>
+
+      <!-- Observations List -->
+      <div *ngIf="!loading && observations.length > 0">
+        <!-- Results Summary -->
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <span class="text-muted">
+            Showing {{ observations.length }} of {{ totalElements }} pending observation{{ totalElements === 1 ? '' : 's' }}
+          </span>
+        </div>
+
+        <!-- Observation Cards -->
+        <div class="row g-3">
+          <div class="col-12 col-lg-6" *ngFor="let obs of observations">
+            <div class="card shadow-sm h-100 observation-card">
+              <div class="card-body">
+                <!-- Header: Species + Status -->
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                  <div>
+                    <h6 class="mb-0 fw-semibold">
+                      {{ obs.speciesCommonName || 'Unknown species' }}
+                    </h6>
+                    <small class="text-muted fst-italic">
+                      {{ obs.speciesScientificName || '' }}
+                    </small>
+                  </div>
+                  <span [class]="statusBadgeClass(obs.verificationStatus ?? undefined)">
+                    {{ obs.verificationStatus || 'PENDING' }}
+                  </span>
+                </div>
+
+                <!-- Observation Details Grid -->
+                <div class="observation-meta small text-muted mb-3">
+                  <div class="row g-2">
+                    <div class="col-6">
+                      <span class="me-1">📅</span>{{ displayDate(obs) }}
+                    </div>
+                    <div class="col-6">
+                      <span class="me-1">🔢</span>Count: {{ obs.count }}
+                    </div>
+                    <div class="col-6">
+                      <span class="me-1">📍</span>{{ getLocationDisplay(obs) }}
+                    </div>
+                    <div class="col-6" *ngIf="obs.hasMedia">
+                      <span class="me-1">📷</span>{{ obs.mediaCount || 1 }} photo{{ (obs.mediaCount || 1) === 1 ? '' : 's' }}
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Additional Details (if present) -->
+                <div *ngIf="obs.lifeStage || obs.behavior || obs.confidence" class="small text-muted mb-2">
+                  <span *ngIf="obs.lifeStage" class="me-2">
+                    <strong>Stage:</strong> {{ obs.lifeStage }}
+                  </span>
+                  <span *ngIf="obs.behavior" class="me-2">
+                    <strong>Behavior:</strong> {{ obs.behavior }}
+                  </span>
+                  <span *ngIf="obs.confidence">
+                    <strong>Confidence:</strong> {{ obs.confidence }}
+                  </span>
+                </div>
+
+                <!-- Observer Notes -->
+                <div *ngIf="obs.notes" class="mb-3">
+                  <div class="small fw-semibold text-muted mb-1">Observer Notes</div>
+                  <div class="small bg-light rounded p-2">{{ obs.notes }}</div>
+                </div>
+
+                <!-- Previous Verification Notes (if any) -->
+                <div *ngIf="obs.verificationNotes" class="mb-3">
+                  <div class="small fw-semibold text-muted mb-1">Reviewer Notes</div>
+                  <div class="small bg-warning bg-opacity-10 rounded p-2">{{ obs.verificationNotes }}</div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="d-flex flex-wrap gap-2 mt-auto pt-2 border-top">
+                  <button 
+                    class="btn btn-sm btn-success" 
+                    (click)="quickVerify(obs, 'VERIFIED')"
+                    title="Mark as verified">
+                    ✓ Verify
+                  </button>
+                  <button 
+                    class="btn btn-sm btn-warning" 
+                    (click)="quickVerify(obs, 'NEEDS_INFO')"
+                    title="Request more information">
+                    ? Needs Info
+                  </button>
+                  <button 
+                    class="btn btn-sm btn-outline-danger" 
+                    (click)="quickVerify(obs, 'REJECTED')"
+                    title="Reject this observation">
+                    ✗ Reject
+                  </button>
+                  <a 
+                    [routerLink]="['/observations', obs.id]" 
+                    class="btn btn-sm btn-outline-secondary ms-auto"
+                    title="View full details">
+                    View →
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+  </div>
+</div>

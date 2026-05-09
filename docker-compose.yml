@@ -1,0 +1,92 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Show Me Butterflies — Full Stack Docker Compose
+#
+# Before starting:
+#   cp .env.example .env
+#   # Edit .env with your real secrets
+#   docker compose up -d --build
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  # ── PostgreSQL Database ───────────────────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    container_name: mo-butterfly-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB:       mo_butterfly
+      POSTGRES_USER:     ${DB_USER:-butterfly}
+      POSTGRES_PASSWORD: ${DB_PASS:-butterfly123}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-butterfly} -d mo_butterfly"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    # Postgres NOT exposed to the host in production — only reachable
+    # by other containers on the internal Docker network.
+
+  # ── Spring Boot Backend ───────────────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: mo-butterfly-backend
+    restart: unless-stopped
+    environment:
+      # Override the full datasource URL so we hit the container's internal
+      # port 5432 (not 5433, which is the host-side dev mapping).
+      # This takes precedence over application.yml via Spring's env-variable binding.
+      SPRING_DATASOURCE_URL:      jdbc:postgresql://db:5432/mo_butterfly
+      SPRING_DATASOURCE_USERNAME: ${DB_USER:-butterfly}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASS:-butterfly123}
+      # Keep these for any code that reads DB_* directly
+      DB_HOST:    db
+      DB_USER:    ${DB_USER:-butterfly}
+      DB_PASS:    ${DB_PASS:-butterfly123}
+      # JWT — CHANGE THIS in .env before deploying to production!
+      JWT_SECRET: ${JWT_SECRET:-CHANGE-ME-use-a-long-random-secret-for-production}
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-86400000}
+      # Upload directory (mapped to a named volume below)
+      UPLOAD_PATH: /app/uploads
+      # Spring profile
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-default}
+    volumes:
+      - uploads_data:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    # Backend NOT exposed to host — nginx proxies to it internally
+    expose:
+      - "8080"
+
+  # ── Angular Frontend (nginx) ──────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: mo-butterfly-frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Named volumes — data persists across container restarts and rebuilds
+# ─────────────────────────────────────────────────────────────────────────────
+volumes:
+  postgres_data:
+    name: mo_butterfly_postgres
+  uploads_data:
+    name: mo_butterfly_uploads

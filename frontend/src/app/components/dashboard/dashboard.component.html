@@ -1,0 +1,185 @@
+<div class="dashboard-page">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="container py-4">
+      <div class="row align-items-center g-3">
+        <div class="col">
+          <div class="kicker">Dashboard</div>
+          <h1 class="headline mb-1">Welcome back, {{ userName }}</h1>
+          <div class="subhead" *ngIf="userEmail">{{ userEmail }}</div>
+        </div>
+
+        <div class="col-auto d-flex gap-2">
+          <a routerLink="/surveys" class="btn btn-light btn-lg">
+            + New Survey
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container py-4">
+    <!-- Error State -->
+    <div *ngIf="error" class="alert alert-danger d-flex align-items-center mb-4">
+      <span class="me-2">⚠️</span>
+      <div class="flex-grow-1">{{ error }}</div>
+      <button class="btn btn-sm btn-outline-danger" (click)="retryLoad()">Retry</button>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="loading" class="text-center py-5">
+      <div class="spinner-border text-success mb-3"></div>
+      <p class="text-muted">Loading your dashboard...</p>
+    </div>
+
+    <!-- Dashboard Content -->
+    <div *ngIf="!loading && !error">
+      <!-- Stats Cards -->
+      <div class="row g-4 mb-5">
+        <div class="col-6 col-lg-3">
+          <div class="stat-card clickable-stat" role="button" tabindex="0"
+               (click)="navigateTo('/surveys')" (keydown.enter)="navigateTo('/surveys')">
+            <div class="stat-icon">📋</div>
+            <div class="stat-value">{{ stats.totalSurveys }}</div>
+            <div class="stat-label">Total Surveys</div>
+            <div class="stat-subtext">Last 14 days: {{ surveysLast14Days }}</div>
+          </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+          <div class="stat-card active clickable-stat" role="button" tabindex="0"
+               (click)="navigateTo('/surveys')" (keydown.enter)="navigateTo('/surveys')">
+            <div class="stat-icon">📝</div>
+            <div class="stat-value">{{ stats.activeSurveys }}</div>
+            <div class="stat-label">Active Surveys</div>
+            <div class="stat-subtext" *ngIf="primaryActiveSurvey">
+              Latest: {{ timeAgo(primaryActiveSurvey.startedAt) }}
+            </div>
+          </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+          <div class="stat-card clickable-stat" role="button" tabindex="0"
+               (click)="navigateTo('/observations')" (keydown.enter)="navigateTo('/observations')">
+            <div class="stat-icon">🦋</div>
+            <div class="stat-value">{{ stats.totalObservations }}</div>
+            <div class="stat-label">Observations</div>
+            <div class="stat-subtext">Last 14 days: {{ observationsLast14Days }}</div>
+          </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+          <div class="stat-card clickable-stat" role="button" tabindex="0"
+               (click)="navigateTo('/recorded-species')" (keydown.enter)="navigateTo('/recorded-species')">
+            <div class="stat-icon">🌟</div>
+            <div class="stat-value">{{ stats.uniqueSpecies }}</div>
+            <div class="stat-label">
+              Species Recorded
+              <span *ngIf="uniqueSpeciesEstimated" class="est-pill">est.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <!-- Recent Surveys -->
+        <div class="col-lg-8">
+          <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+              <h5 class="mb-0">Recent Surveys</h5>
+              <a routerLink="/surveys" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+
+            <div class="card-body p-0">
+              <div *ngIf="recentSurveys.length === 0" class="text-center py-5 text-muted">
+                <p class="mb-3">No surveys yet</p>
+                <a routerLink="/surveys" class="btn btn-success">Start Your First Survey</a>
+              </div>
+
+              <div *ngIf="recentSurveys.length > 0" class="list-group list-group-flush">
+                <a
+                  *ngFor="let survey of recentSurveys"
+                  [routerLink]="['/surveys', surveyRouteParam(survey)]"
+                  class="list-group-item list-group-item-action survey-row d-flex justify-content-between align-items-center">
+
+                  <div class="survey-left">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                      <span class="badge"
+                            [class.bg-success]="survey.open"
+                            [class.bg-secondary]="!survey.open">
+                        {{ survey.open ? 'Active' : 'Completed' }}
+                      </span>
+
+                      <strong class="survey-title">{{ surveyTitle(survey) }}</strong>
+                    </div>
+
+                    <div class="survey-meta text-muted">
+                      <span class="small">{{ surveySubtitle(survey) }}</span>
+                      <span class="dot" aria-hidden="true">•</span>
+                      <span class="small">{{ timeAgo(survey.startedAt) }}</span>
+                    </div>
+                  </div>
+
+                  <div class="survey-right d-flex align-items-center gap-2">
+                    <span class="count-pill" title="Observations">
+                      {{ survey.observationCount ?? 0 }}
+                    </span>
+                    <span class="chev" aria-hidden="true">›</span>
+                  </div>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="col-lg-4">
+          <div class="card h-100">
+            <div class="card-header">
+              <h5 class="mb-0">Quick Actions</h5>
+            </div>
+
+            <div class="card-body">
+              <div class="d-grid gap-3">
+                <a routerLink="/surveys" class="btn btn-success btn-lg">
+                  <span class="me-2">+</span>
+                  Start New Survey
+                </a>
+
+                <a *ngIf="primaryActiveSurvey"
+                   [routerLink]="['/surveys', surveyRouteParam(primaryActiveSurvey)]"
+                   class="btn btn-outline-success">
+                  Continue: {{ surveyTitle(primaryActiveSurvey) }}
+                  <span class="ms-2 text-muted small">
+                    ({{ timeAgo(primaryActiveSurvey.startedAt) }})
+                  </span>
+                </a>
+
+                <a routerLink="/field-guide" class="btn btn-outline-secondary">
+                  <span class="me-2">📖</span>
+                  Browse Field Guide
+                </a>
+
+                <a routerLink="/surveys" class="btn btn-link p-0 text-start small">
+                  View all surveys →
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- User Info Card -->
+          <div class="card mt-4">
+            <div class="card-body text-center">
+              <div class="user-avatar-large mb-3">
+                {{ userName.charAt(0).toUpperCase() }}
+              </div>
+              <h6 class="mb-1">{{ userName }}</h6>
+              <p class="text-muted small mb-0">{{ userEmail }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>

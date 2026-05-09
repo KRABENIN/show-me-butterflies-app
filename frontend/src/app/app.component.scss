@@ -1,0 +1,168 @@
+// app.component.scss
+
+// ========== Navbar ==========
+.navbar {
+  padding: 0.5rem 0;
+
+  .brand-icon {
+    font-size: 1.5rem;
+  }
+
+  .brand-text {
+    font-size: 1.1rem;
+  }
+}
+
+// Navbar brand subtitle — minimum 12px for readability on mobile
+.navbar-brand-sub {
+  font-size: 0.75rem; // 12px at standard 16px base — safe mobile minimum
+}
+
+.nav-link {
+  position: relative;
+  transition: background-color 0.2s ease;
+  border-radius: 0.375rem;
+  margin: 0.25rem 0;
+  
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+  }
+  
+  &.active {
+    background-color: rgba(255, 255, 255, 0.15);
+    font-weight: 500;
+    
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 60%;
+      height: 2px;
+      background-color: rgba(255, 255, 255, 0.8);
+      border-radius: 1px;
+    }
+  }
+  
+  .nav-icon {
+    font-size: 0.9rem;
+  }
+}
+
+// User avatar
+.user-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background-color: rgba(255, 255, 255, 0.2);
+  color: white;
+  border-radius: 50%;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+// Dropdown fixes
+.dropdown-menu {
+  min-width: 220px;
+  padding: 0.5rem 0;
+  border: none;
+  border-radius: 0.5rem;
+  
+  &.show {
+    display: block;
+  }
+  
+  .dropdown-item {
+    padding: 0.5rem 1rem;
+    
+    &:active {
+      background-color: #e9ecef;
+      color: inherit;
+    }
+  }
+  
+  .dropdown-item-text {
+    padding: 0.25rem 1rem;
+  }
+}
+
+// ========== Offline Banner ==========
+.offline-banner {
+  background-color: #ffc107;
+  color: #856404;
+  padding: 0.5rem 0;
+  text-align: center;
+  font-size: 0.875rem;
+}
+
+// ========== Main Content ==========
+.main-content {
+  min-height: calc(100vh - 140px);
+  background-color: #f8f9fa;
+}
+
+// ========== Footer ==========
+.app-footer {
+  background-color: #212529;
+  color: #adb5bd;
+  padding: 1.5rem 0;
+  margin-top: auto;
+  
+  .footer-brand {
+    color: white;
+    font-weight: 500;
+  }
+  
+  .footer-link {
+    color: #adb5bd;
+    text-decoration: none;
+    transition: color 0.2s ease;
+    
+    &:hover {
+      color: white;
+    }
+  }
+}
+
+// ========== Responsive ==========
+@media (max-width: 991.98px) {
+  .navbar-collapse {
+    padding: 1rem 0;
+  }
+  
+  .nav-link {
+    padding: 0.75rem 1rem !important;
+    margin: 0.125rem 0;
+  }
+  
+  .dropdown-menu {
+    position: static !important;
+    transform: none !important;
+    box-shadow: none;
+    background-color: transparent;
+    border: none;
+    padding: 0;
+    margin-top: 0.5rem;
+    
+    .dropdown-item {
+      color: rgba(255, 255, 255, 0.8);
+      padding: 0.5rem 1.5rem;
+      
+      &:hover {
+        background-color: rgba(255, 255, 255, 0.1);
+        color: white;
+      }
+    }
+    
+    .dropdown-divider {
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+    
+    .dropdown-item-text {
+      color: rgba(255, 255, 255, 0.6);
+    }
+  }
+}

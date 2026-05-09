@@ -1,0 +1,128 @@
+# =========================
+# Repo: mo-butterfly (v1)
+# =========================
+
+# --- OS / Editor ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
+
+# --- Logs ---
+*.log
+logs/
+**/logs/
+
+# --- Java / Maven / Spring ---
+**/target/
+**/*.class
+**/*.jar
+**/*.war
+**/*.ear
+**/*.hprof
+
+# --- Node / Angular ---
+**/node_modules/
+**/dist/
+**/.angular/
+**/.cache/
+**/.npm/
+**/.yarn/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# --- Env / secrets ---
+.env
+.env.*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.jks
+**/*.keystore
+**/*secret*
+**/secrets/
+
+# Keep example templates committed
+!.env.example
+!**/.env.example
+!**/*.example.yml
+!**/*.example.yaml
+
+# --- Local data / backups / diagnostics ---
+backups/
+_diag/
+set/
+**/*.sqlite
+**/*.db
+data/
+.volumes/
+postgres-data/
+mysql-data/
+
+# --- Build output misc ---
+out/
+build/
+set
+
+# --- Internal backup folders inside backend ---
+backend/_backup*/
+backend/**/_backup*/
+backend/**/_backup_*/*
+
+# --- Debug bundles / local scripts (do not commit) ---
+backend/_chunk*_test_bundle_*
+backend/*bundle*
+backend/*debug*
+backend/*diag*
+backend/*smoke_test*
+backend/test_*
+backend/fix_*
+backend/repair_*
+backend/restore_*
+backend/collect_*
+backend/*.zsh
+backend/*.sh
+
+# (Optional) If you keep ONLY vetted scripts, ignore everything and whitelist later:
+# backend/*.sh
+# !backend/mvnw
+# !backend/mvnw.cmd
+set
+backend/set
+
+# --- Legacy / troubleshooting scripts & bundles (never commit) ---
+backend/*.sh
+backend/*.zsh
+backend/*bundle*
+backend/*debug*
+backend/*diag*
+backend/*smoke_test*
+backend/test_*
+backend/fix_*
+backend/repair_*
+backend/restore_*
+backend/collect_*
+backend/diagnose_*
+backend/find_*
+
+scripts/*.sh
+scripts/*diag*
+scripts/*collect*
+scripts/*fix*
+scripts/*diagnose*
+scripts/*patch*
+
+# --- Keep scripts locally, do not commit (v1 baseline) ---
+scripts/
+backend/*.sh
+backend/*.zsh
+
+# If you later decide to commit specific scripts, add whitelist lines like:
+# !scripts/some-good-script.sh
+
+# --- Backend internal backups / uploads ---
+backend/_backup*/
+backend/**/_backup*/
+backend/uploads/

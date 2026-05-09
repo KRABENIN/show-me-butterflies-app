@@ -1,0 +1,13 @@
+/* survey-detail.component.scss */
+
+.modal {
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+.list-group-item {
+  transition: background-color 0.15s ease-in-out;
+  
+  &:hover {
+    background-color: #f8f9fa;
+  }
+}

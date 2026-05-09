@@ -1,0 +1,182 @@
+<div class="container py-4">
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+    <div>
+      <h1 class="h4 mb-1">Sites</h1>
+      <div class="text-muted small">Your accessible survey sites across groups.</div>
+    </div>
+    <button class="btn btn-success" (click)="openCreateModal()">+ New Site</button>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="d-flex align-items-center gap-2 text-muted">
+    <div class="spinner-border spinner-border-sm" role="status" aria-label="Loading"></div>
+    <span>Loading sites…</span>
+  </div>
+
+  <!-- Empty -->
+  <div *ngIf="!loading && sites.length === 0" class="card">
+    <div class="card-body text-center py-5">
+      <div class="display-4 mb-2">📍</div>
+      <div class="fw-semibold mb-1">No Sites Yet</div>
+      <div class="text-muted small mb-3">Sites are survey locations tied to a group.</div>
+      <button class="btn btn-success" (click)="openCreateModal()">Create Your First Site</button>
+    </div>
+  </div>
+
+  <!-- Site Cards -->
+  <div *ngIf="!loading && sites.length > 0" class="row g-3">
+    <div class="col-12 col-lg-6 clickable-site-card"
+      *ngFor="let site of sites; trackBy: trackById"
+      (click)="openSite(site)"
+      (keydown.enter)="openSite(site)"
+      tabindex="0" role="button">
+      <div class="card site-card h-100">
+        <div class="card-body">
+          <div class="d-flex align-items-start justify-content-between gap-2">
+            <div class="min-w-0">
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <div class="fw-semibold text-truncate">{{ site.name }}</div>
+                <span class="badge"
+                  [class.bg-success]="isActive(site)"
+                  [class.bg-secondary]="!isActive(site)">
+                  {{ isActive(site) ? 'Active' : 'Inactive' }}
+                </span>
+              </div>
+              <div class="text-muted small">
+                Group:
+                <a [routerLink]="['/groups', site.groupId]" class="text-decoration-none"
+                  (click)="$event.stopPropagation()">
+                  {{ site.groupName || site.groupId }}
+                </a>
+              </div>
+            </div>
+            <div class="text-muted small text-end text-nowrap"
+              *ngIf="site.surveyCount !== null && site.surveyCount !== undefined">
+              {{ site.surveyCount }} surveys
+            </div>
+          </div>
+
+          <div class="mt-2 text-muted small" *ngIf="site.description">
+            {{ site.description }}
+          </div>
+
+          <div class="mt-2 d-flex flex-wrap gap-2 small">
+            <span *ngIf="site.county" class="badge text-bg-light">📍 {{ site.county }} Co.</span>
+            <span *ngIf="site.habitatType" class="badge text-bg-light">🌿 {{ site.habitatType }}</span>
+            <span *ngIf="site.lat && site.lng" class="badge text-bg-light">
+              {{ site.lat | number:'1.4-4' }}, {{ site.lng | number:'1.4-4' }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CREATE SITE MODAL ===== -->
+<div *ngIf="showCreateModal" class="modal-backdrop fade show" (click)="closeCreateModal()"></div>
+<div *ngIf="showCreateModal" class="modal fade show d-block" tabindex="-1" role="dialog">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header bg-success text-white">
+        <h5 class="modal-title">📍 New Survey Site</h5>
+        <button type="button" class="btn-close btn-close-white" (click)="closeCreateModal()" [disabled]="creating"></button>
+      </div>
+      <div class="modal-body">
+
+        <!-- Group Selection -->
+        <div class="mb-3">
+          <label class="form-label">Group <span class="text-danger">*</span></label>
+          <select class="form-select" [(ngModel)]="newSite.groupId" [disabled]="creating || loadingGroups">
+            <option value="">-- Select a group --</option>
+            <option *ngFor="let g of groups" [value]="g.id">{{ g.name }}</option>
+          </select>
+          <div *ngIf="loadingGroups" class="form-text text-muted">Loading groups…</div>
+          <div *ngIf="!loadingGroups && groups.length === 0" class="form-text text-warning">
+            You must be a member of a group to create a site.
+            <a routerLink="/groups">Create or join a group first.</a>
+          </div>
+        </div>
+
+        <!-- Name -->
+        <div class="mb-3">
+          <label class="form-label">Site Name <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" [(ngModel)]="newSite.name"
+            maxlength="255" placeholder="e.g., Shaw Nature Reserve - North Prairie"
+            [disabled]="creating">
+        </div>
+
+        <!-- Description -->
+        <div class="mb-3">
+          <label class="form-label">Description</label>
+          <textarea class="form-control" [(ngModel)]="newSite.description"
+            rows="2" placeholder="Brief description of the site"
+            [disabled]="creating"></textarea>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <!-- County -->
+          <div class="col-md-4">
+            <label class="form-label">County</label>
+            <input type="text" class="form-control" [(ngModel)]="newSite.county"
+              maxlength="100" placeholder="e.g., St. Louis"
+              [disabled]="creating">
+          </div>
+
+          <!-- Habitat -->
+          <div class="col-md-4">
+            <label class="form-label">Habitat Type</label>
+            <select class="form-select" [(ngModel)]="newSite.habitatType" [disabled]="creating">
+              <option value="">-- Select --</option>
+              <option *ngFor="let h of habitatTypes" [value]="h">{{ h }}</option>
+            </select>
+          </div>
+
+          <!-- Status -->
+          <div class="col-md-4">
+            <label class="form-label">Status</label>
+            <select class="form-select" [(ngModel)]="newSite.isActive" [disabled]="creating">
+              <option [ngValue]="true">Active</option>
+              <option [ngValue]="false">Inactive</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- GPS -->
+        <div class="mb-3">
+          <label class="form-label">GPS Coordinates</label>
+          <div class="d-flex align-items-center gap-3 flex-wrap">
+            <div class="d-flex gap-2">
+              <input type="number" class="form-control" style="width:140px"
+                [(ngModel)]="newSite.lat" step="0.000001" placeholder="Latitude"
+                [disabled]="creating">
+              <input type="number" class="form-control" style="width:140px"
+                [(ngModel)]="newSite.lng" step="0.000001" placeholder="Longitude"
+                [disabled]="creating">
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-secondary"
+              (click)="useCurrentLocationForNew()" [disabled]="creating">
+              📡 Use My Location
+            </button>
+          </div>
+        </div>
+
+        <!-- Access Notes -->
+        <div class="mb-3">
+          <label class="form-label">Access Notes</label>
+          <textarea class="form-control" [(ngModel)]="newSite.accessNotes"
+            rows="2" placeholder="Parking, gate codes, trail directions, permits needed, etc."
+            [disabled]="creating"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeCreateModal()" [disabled]="creating">Cancel</button>
+        <button type="button" class="btn btn-success" (click)="submitCreateSite()"
+          [disabled]="creating || !newSite.name.trim() || !newSite.groupId">
+          <span *ngIf="creating" class="spinner-border spinner-border-sm me-2"></span>
+          {{ creating ? 'Creating…' : 'Create Site' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

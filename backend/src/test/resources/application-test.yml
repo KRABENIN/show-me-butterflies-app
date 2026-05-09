@@ -1,0 +1,39 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/mo_butterfly_test
+    username: butterfly
+    password: butterfly123
+  jpa:
+    hibernate:
+      # Use Flyway for schema management; Hibernate should validate only.
+      # create-drop conflicts with Flyway because both try to own the schema.
+      ddl-auto: none
+    show-sql: false
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    # Allow Flyway to reset the test DB between runs
+    clean-disabled: false
+
+  # Allow multipart in integration tests that exercise media upload
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 10MB
+      max-request-size: 20MB
+
+jwt:
+  secret: test-secret-key-that-is-at-least-256-bits-long-for-testing
+  expiration-ms: 3600000
+
+app:
+  base-url: http://localhost:8080
+  upload:
+    path: /tmp/mo-butterfly-test-uploads
+    base-url: /api/media/files
+
+logging:
+  level:
+    org.mobutterfly: DEBUG
+    org.springframework.security: WARN
+    org.hibernate.SQL: warn

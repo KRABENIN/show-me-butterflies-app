@@ -1,0 +1,305 @@
+<div class="container py-4">
+  <!-- Header with Stats -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+      <h1 class="h3 mb-1">
+        <span class="me-2">📋</span>
+        My Observations
+      </h1>
+      <p class="text-muted mb-0" *ngIf="stats()">
+        {{ stats()!.totalObservations | number }} observations · 
+        {{ stats()!.uniqueSpecies | number }} species
+      </p>
+    </div>
+    <a routerLink="/surveys" class="btn btn-success">
+      <span class="me-1">+</span> New Survey
+    </a>
+  </div>
+
+  <!-- Filters Card -->
+  <div class="card mb-4 filter-card">
+    <div class="card-body">
+      <div class="row g-3">
+        <!-- Search -->
+        <div class="col-12 col-md-4">
+          <label class="form-label small text-muted">Search Species</label>
+          <div class="input-group">
+            <span class="input-group-text bg-white">🔍</span>
+            <input 
+              type="text" 
+              class="form-control" 
+              placeholder="Common or scientific name..."
+              [(ngModel)]="searchQuery"
+              (keyup.enter)="applyFilters()">
+          </div>
+        </div>
+
+        <!-- Family Filter -->
+        <div class="col-6 col-md-2">
+          <label class="form-label small text-muted">Family</label>
+          <select 
+            class="form-select" 
+            [(ngModel)]="selectedFamilyId"
+            (change)="applyFilters()">
+            <option [ngValue]="null">All Families</option>
+            <option *ngFor="let family of families()" [ngValue]="family.id">
+              {{ family.commonName }}
+            </option>
+          </select>
+        </div>
+
+        <!-- Start Date -->
+        <div class="col-6 col-md-2">
+          <label class="form-label small text-muted">From</label>
+          <input 
+            type="date" 
+            class="form-control"
+            [(ngModel)]="startDate"
+            (change)="applyFilters()">
+        </div>
+
+        <!-- End Date -->
+        <div class="col-6 col-md-2">
+          <label class="form-label small text-muted">To</label>
+          <input 
+            type="date" 
+            class="form-control"
+            [(ngModel)]="endDate"
+            (change)="applyFilters()">
+        </div>
+
+        <!-- Filter Actions -->
+        <div class="col-6 col-md-2 d-flex align-items-end gap-2">
+          <button 
+            class="btn btn-primary flex-grow-1"
+            (click)="applyFilters()">
+            Apply
+          </button>
+          <button 
+            class="btn btn-outline-secondary"
+            *ngIf="hasFiltersApplied()"
+            (click)="clearFilters()"
+            title="Clear filters">
+            ✕
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading()" class="text-center py-5">
+    <div class="spinner-border text-success" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+    <p class="mt-3 text-muted">Loading observations...</p>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="error() && !loading()" class="alert alert-danger">
+    <strong>Error:</strong> {{ error() }}
+    <button class="btn btn-link p-0 ms-2" (click)="loadObservations()">Try again</button>
+  </div>
+
+  <!-- Empty State -->
+  <div *ngIf="!loading() && !error() && observations().length === 0" class="text-center py-5">
+    <div class="display-1 mb-3">🦋</div>
+    <h4 *ngIf="!hasFiltersApplied()">No observations yet</h4>
+    <h4 *ngIf="hasFiltersApplied()">No matching observations</h4>
+    <p class="text-muted" *ngIf="!hasFiltersApplied()">
+      Start a survey to record your first butterfly sighting!
+    </p>
+    <p class="text-muted" *ngIf="hasFiltersApplied()">
+      Try adjusting your filters or search terms.
+    </p>
+    <div class="mt-3">
+      <a *ngIf="!hasFiltersApplied()" routerLink="/surveys" class="btn btn-success">
+        <span class="me-1">+</span> Start a Survey
+      </a>
+      <button *ngIf="hasFiltersApplied()" class="btn btn-outline-secondary" (click)="clearFilters()">
+        Clear Filters
+      </button>
+    </div>
+  </div>
+
+  <!-- Observations List -->
+  <div *ngIf="!loading() && observations().length > 0" class="observations-list">
+    <!-- Results count -->
+    <p class="text-muted small mb-3">
+      Showing {{ observations().length }} of {{ totalElements() | number }} observations
+    </p>
+
+    <!-- Observation Cards -->
+    <div class="row g-3">
+      <div *ngFor="let obs of observations()" class="col-12">
+        <div class="card observation-card h-100 clickable-card"
+             role="button" tabindex="0"
+             (click)="navigateToObservation(obs, $event)"
+             (keydown)="onObservationCardKeydown($event, obs)">
+          <div class="card-body">
+            <div class="row align-items-center">
+              <!-- Species Info -->
+              <div class="col-12 col-md-4 mb-2 mb-md-0">
+                <div class="d-flex align-items-start">
+                  <div class="species-thumb me-3">
+                    <!-- Loading spinner while photo is being fetched -->
+                    <span *ngIf="isPhotoLoading(obs.speciesId)" class="thumb-spinner">
+                      <span class="spinner-border spinner-border-sm text-success" role="status"></span>
+                    </span>
+                    <!-- Photo once loaded -->
+                    <img
+                      *ngIf="!isPhotoLoading(obs.speciesId) && getPhotoUrl(obs.speciesId)"
+                      [src]="getPhotoUrl(obs.speciesId)!"
+                      [alt]="obs.speciesCommonName"
+                      loading="lazy">
+                    <!-- Butterfly placeholder if no photo found -->
+                    <span *ngIf="!isPhotoLoading(obs.speciesId) && !getPhotoUrl(obs.speciesId)" class="thumb-placeholder">🦋</span>
+                  </div>
+                  <div class="flex-grow-1 min-w-0">
+                    <h5 class="mb-0 text-truncate">
+                      <a [routerLink]="['/observations', obs.id]" class="text-decoration-none text-dark">
+                        {{ obs.speciesCommonName }}
+                      </a>
+                    </h5>
+                    <small class="text-muted fst-italic d-block text-truncate">
+                      {{ obs.speciesScientificName }}
+                    </small>
+                    <small class="text-muted" *ngIf="obs.familyCommonName">
+                      {{ obs.familyCommonName }}
+                    </small>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Count & Details -->
+              <div class="col-5 col-sm-4 col-md-2 text-center">
+                <div class="count-badge">
+                  <span class="count-value">{{ obs.count }}</span>
+                </div>
+                <small class="text-muted d-block">observed</small>
+              </div>
+
+              <!-- Date & Location -->
+              <div class="col-7 col-sm-8 col-md-3">
+                <div class="small">
+                  <strong>{{ formatDate(obs.createdAt) }}</strong>
+                  <span class="text-muted ms-1">{{ formatTime(obs.createdAt) }}</span>
+                </div>
+                <div class="text-muted small text-truncate" *ngIf="obs.surveyLocationName || obs.siteName">
+                  📍 {{ obs.siteName || obs.surveyLocationName }}
+                </div>
+                <a 
+                  [routerLink]="['/surveys', obs.surveyId]" 
+                  class="text-muted small text-decoration-none hover-underline">
+                  View Survey →
+                </a>
+              </div>
+
+              <!-- Badges & Actions -->
+              <div class="col-12 col-md-3 mt-2 mt-md-0">
+                <div class="d-flex flex-wrap gap-1 justify-content-md-end align-items-center">
+                  <!-- Life Stage -->
+                  <span 
+                    *ngIf="obs.lifeStage && obs.lifeStage !== 'UNKNOWN'" 
+                    class="badge bg-light text-dark">
+                    {{ getLifeStageLabel(obs.lifeStage) }}
+                  </span>
+                  
+                  <!-- Confidence -->
+                  <span 
+                    *ngIf="obs.confidence" 
+                    class="badge" 
+                    [ngClass]="getConfidenceBadgeClass(obs.confidence)">
+                    {{ obs.confidence }}
+                  </span>
+
+                  <!-- Verification Status -->
+                  <span 
+                    *ngIf="obs.verificationStatus && obs.verificationStatus !== 'UNREVIEWED'" 
+                    class="badge"
+                    [ngClass]="getVerificationBadgeClass(obs.verificationStatus)">
+                    {{ obs.verificationStatus }}
+                  </span>
+
+                  <!-- Media indicator -->
+                  <span *ngIf="obs.hasMedia" class="badge bg-info" title="Has photos">
+                    📷 {{ obs.mediaCount }}
+                  </span>
+
+                  <!-- Delete button -->
+                  <button 
+                    class="btn btn-sm btn-link text-danger p-0 ms-2"
+                    title="Delete observation"
+                    (click)="deleteObservation(obs, $event)">
+                    🗑️
+                  </button>
+                </div>
+
+                <!-- Notes preview -->
+                <div 
+                  *ngIf="obs.notes" 
+                  class="text-muted small text-truncate mt-1 text-md-end"
+                  [title]="obs.notes">
+                  💬 {{ obs.notes }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pagination -->
+    <nav *ngIf="totalPages() > 1" class="mt-4" aria-label="Observations pagination">
+      <ul class="pagination justify-content-center mb-0">
+        <!-- Previous -->
+        <li class="page-item" [class.disabled]="currentPage() === 0">
+          <button 
+            class="page-link" 
+            (click)="goToPage(currentPage() - 1)"
+            [disabled]="currentPage() === 0">
+            ← Prev
+          </button>
+        </li>
+
+        <!-- First page -->
+        <li class="page-item" *ngIf="pages[0] > 0">
+          <button class="page-link" (click)="goToPage(0)">1</button>
+        </li>
+        <li class="page-item disabled" *ngIf="pages[0] > 1">
+          <span class="page-link">...</span>
+        </li>
+
+        <!-- Page numbers -->
+        <li 
+          *ngFor="let page of pages" 
+          class="page-item" 
+          [class.active]="page === currentPage()">
+          <button class="page-link" (click)="goToPage(page)">
+            {{ page + 1 }}
+          </button>
+        </li>
+
+        <!-- Last page -->
+        <li class="page-item disabled" *ngIf="pages[pages.length - 1] < totalPages() - 2">
+          <span class="page-link">...</span>
+        </li>
+        <li class="page-item" *ngIf="pages[pages.length - 1] < totalPages() - 1">
+          <button class="page-link" (click)="goToPage(totalPages() - 1)">
+            {{ totalPages() }}
+          </button>
+        </li>
+
+        <!-- Next -->
+        <li class="page-item" [class.disabled]="currentPage() >= totalPages() - 1">
+          <button 
+            class="page-link" 
+            (click)="goToPage(currentPage() + 1)"
+            [disabled]="currentPage() >= totalPages() - 1">
+            Next →
+          </button>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</div>

@@ -1,0 +1,262 @@
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="h3 mb-0">My Surveys</h1>
+  <button
+    class="btn btn-success"
+    (click)="openNewSurveyModal()">
+    + Start New Survey
+  </button>
+</div>
+
+<!-- Loading -->
+<div *ngIf="loading" class="text-center py-5">
+  <div class="spinner-border text-success" role="status">
+    <span class="visually-hidden">Loading...</span>
+  </div>
+</div>
+
+<!-- Empty State -->
+<div *ngIf="!loading && surveys.length === 0" class="text-center py-5">
+  <div class="text-muted mb-3">
+    <span class="display-1">📋</span>
+  </div>
+  <h4>No surveys yet</h4>
+  <p class="text-muted">Start your first butterfly survey to begin recording observations.</p>
+  <button class="btn btn-success" (click)="openNewSurveyModal()">
+    Start Your First Survey
+  </button>
+</div>
+
+<!-- Survey List -->
+<div *ngIf="!loading && surveys.length > 0" class="list-group">
+  <a
+    *ngFor="let survey of surveys"
+    [routerLink]="['/surveys', getSurveyRouteId(survey)]"
+    class="list-group-item list-group-item-action">
+    <div class="d-flex justify-content-between align-items-start">
+      <div class="flex-grow-1">
+        <div class="d-flex align-items-center mb-1 flex-wrap gap-1">
+          <span
+            class="badge me-1"
+            [class.bg-success]="survey.open"
+            [class.bg-secondary]="!survey.open">
+            {{ survey.open ? 'Open' : 'Closed' }}
+          </span>
+          <span
+            *ngIf="survey.localOnly"
+            class="badge bg-warning text-dark me-1"
+            title="Not yet synced to server">
+            ⏳ Pending Sync
+          </span>
+          <strong>{{ formatDate(survey.startedAt) }}</strong>
+        </div>
+
+        <div class="text-muted small">
+          <span *ngIf="survey.siteName">📍 {{ survey.siteName }}</span>
+          <span *ngIf="survey.locationName && !survey.siteName">📍 {{ survey.locationName }}</span>
+          <span *ngIf="survey.lat && survey.lng && !survey.locationName && !survey.siteName">
+            📍 {{ survey.lat | number:'1.4-4' }}, {{ survey.lng | number:'1.4-4' }}
+          </span>
+          <span *ngIf="!survey.siteName && !survey.locationName && !survey.lat">📍 No location</span>
+        </div>
+
+        <div *ngIf="survey.notes" class="text-muted small mt-1">
+          {{ survey.notes | slice:0:100 }}{{ (survey.notes?.length ?? 0) > 100 ? '...' : '' }}
+        </div>
+      </div>
+
+      <div class="text-end ms-3">
+        <div class="h5 mb-0 text-success">{{ survey.observationCount ?? 0 }}</div>
+        <small class="text-muted">observations</small>
+        <div *ngIf="survey.open" class="mt-2">
+          <button
+            class="btn btn-sm btn-outline-secondary"
+            (click)="closeSurvey(survey, $event)"
+            title="Close survey">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  </a>
+</div>
+
+<!-- Pagination -->
+<nav *ngIf="totalPages > 1" class="mt-4">
+  <ul class="pagination justify-content-center">
+    <li class="page-item" [class.disabled]="currentPage === 0">
+      <button class="page-link" (click)="previousPage()">Previous</button>
+    </li>
+    <li class="page-item disabled">
+      <span class="page-link">Page {{ currentPage + 1 }} of {{ totalPages }}</span>
+    </li>
+    <li class="page-item" [class.disabled]="currentPage >= totalPages - 1">
+      <button class="page-link" (click)="nextPage()">Next</button>
+    </li>
+  </ul>
+</nav>
+
+<!-- ===== NEW SURVEY MODAL ===== -->
+<div *ngIf="showNewSurveyModal" class="modal-backdrop fade show" (click)="closeNewSurveyModal()"></div>
+<div *ngIf="showNewSurveyModal" class="modal fade show d-block" tabindex="-1" role="dialog" aria-labelledby="newSurveyModalTitle">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+
+      <!-- Header -->
+      <div class="modal-header bg-success text-white">
+        <h5 class="modal-title" id="newSurveyModalTitle">🦋 Start New Survey</h5>
+        <button type="button" class="btn-close btn-close-white" (click)="closeNewSurveyModal()" [disabled]="submitting"></button>
+      </div>
+
+      <div class="modal-body">
+
+        <!-- ── SECTION: Date & Location ── -->
+        <h6 class="text-uppercase text-muted fw-semibold mb-3 small">Date & Location</h6>
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label class="form-label">Start Date & Time <span class="text-danger">*</span></label>
+            <input
+              type="datetime-local"
+              class="form-control"
+              [(ngModel)]="newSurvey.startedAt"
+              [disabled]="submitting">
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">Site</label>
+            <select class="form-select" [(ngModel)]="newSurvey.siteId" [disabled]="submitting || loadingSites">
+              <option value="">-- No site selected --</option>
+              <option *ngFor="let site of availableSites" [value]="site.id">
+                {{ site.name }}<ng-container *ngIf="site.groupName"> ({{ site.groupName }})</ng-container>
+              </option>
+            </select>
+            <div *ngIf="loadingSites" class="form-text text-muted">Loading sites…</div>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">Location Name</label>
+            <input
+              type="text"
+              class="form-control"
+              [(ngModel)]="newSurvey.locationName"
+              maxlength="255"
+              placeholder="e.g., Shaw Nature Reserve"
+              [disabled]="submitting">
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">GPS Coordinates</label>
+            <div class="d-flex gap-2 align-items-center">
+              <span *ngIf="newSurvey.lat && newSurvey.lng" class="form-control-plaintext text-success small">
+                📍 {{ newSurvey.lat }}, {{ newSurvey.lng }}
+              </span>
+              <span *ngIf="!newSurvey.lat" class="form-control-plaintext text-muted small">Not set</span>
+              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="useCurrentLocation()" [disabled]="submitting">
+                📡 Use My Location
+              </button>
+              <button *ngIf="newSurvey.lat" type="button" class="btn btn-sm btn-outline-danger" (click)="clearLocation()" [disabled]="submitting">✕</button>
+            </div>
+          </div>
+        </div>
+
+        <hr>
+
+        <!-- ── SECTION: Protocol Effort ── -->
+        <h6 class="text-uppercase text-muted fw-semibold mb-3 small">Protocol / Effort</h6>
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-md-3">
+            <label class="form-label">Observers</label>
+            <input type="number" class="form-control" [(ngModel)]="newSurvey.observersCount" min="1" max="99" placeholder="e.g., 2" [disabled]="submitting">
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label">Duration (min)</label>
+            <input type="number" class="form-control" [(ngModel)]="newSurvey.durationMinutes" min="1" placeholder="e.g., 60" [disabled]="submitting">
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label">Distance (m)</label>
+            <input type="number" class="form-control" [(ngModel)]="newSurvey.distanceMeters" min="0" placeholder="e.g., 500" [disabled]="submitting">
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label">Area (m²)</label>
+            <input type="number" class="form-control" [(ngModel)]="newSurvey.areaSqMeters" min="0" placeholder="e.g., 1000" [disabled]="submitting">
+          </div>
+          <div class="col-12">
+            <label class="form-label">Habitat Type</label>
+            <input type="text" class="form-control" [(ngModel)]="newSurvey.habitatType" maxlength="100" placeholder="e.g., Tallgrass prairie, Woodland edge, Wetland margin" [disabled]="submitting">
+          </div>
+        </div>
+
+        <hr>
+
+        <!-- ── SECTION: Weather ── -->
+        <h6 class="text-uppercase text-muted fw-semibold mb-3 small">Weather Conditions</h6>
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-md-4">
+            <label class="form-label">Sky Conditions</label>
+            <select class="form-select" [(ngModel)]="newSurvey.weatherStatus" [disabled]="submitting">
+              <option value="">-- Select --</option>
+              <option *ngFor="let opt of weatherStatusOptions" [value]="opt">{{ opt }}</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-4">
+            <label class="form-label">Cloud Cover (%)</label>
+            <input type="number" class="form-control" [(ngModel)]="newSurvey.cloudCoverPct" min="0" max="100" placeholder="0–100" [disabled]="submitting">
+          </div>
+          <div class="col-6 col-md-4">
+            <label class="form-label">Temperature (°F)</label>
+            <input type="number" class="form-control" [(ngModel)]="newSurvey.tempF" placeholder="e.g., 72" [disabled]="submitting">
+          </div>
+          <div class="col-6 col-md-4">
+            <label class="form-label">Wind Speed (mph)</label>
+            <input type="number" class="form-control" [(ngModel)]="newSurvey.windMph" min="0" placeholder="e.g., 5" [disabled]="submitting">
+          </div>
+          <div class="col-6 col-md-4">
+            <label class="form-label">Wind Direction</label>
+            <select class="form-select" [(ngModel)]="newSurvey.windDirection" [disabled]="submitting">
+              <option value="">-- Select --</option>
+              <option *ngFor="let dir of windDirectionOptions" [value]="dir">{{ dir }}</option>
+            </select>
+          </div>
+        </div>
+
+        <hr>
+
+        <!-- ── SECTION: Observers & Notes ── -->
+        <h6 class="text-uppercase text-muted fw-semibold mb-3 small">Participants & Notes</h6>
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label">Participant Names</label>
+            <input
+              type="text"
+              class="form-control"
+              [(ngModel)]="newSurvey.participantsFreeText"
+              maxlength="500"
+              placeholder="e.g., Jane Smith, John Doe"
+              [disabled]="submitting">
+            <div class="form-text">Free-text list of observer names for this survey</div>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Survey Notes</label>
+            <textarea
+              class="form-control"
+              [(ngModel)]="newSurvey.notes"
+              rows="3"
+              placeholder="General observations, access info, unusual conditions, etc."
+              [disabled]="submitting"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeNewSurveyModal()" [disabled]="submitting">
+          Cancel
+        </button>
+        <button type="button" class="btn btn-success" (click)="submitNewSurvey()" [disabled]="submitting || !newSurvey.startedAt">
+          <span *ngIf="submitting" class="spinner-border spinner-border-sm me-2"></span>
+          {{ submitting ? 'Starting...' : 'Start Survey' }}
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>

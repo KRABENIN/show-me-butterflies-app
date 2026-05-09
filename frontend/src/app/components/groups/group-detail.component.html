@@ -1,0 +1,482 @@
+<div class="container py-4">
+  <!-- Loading State -->
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-success" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+    <p class="text-muted mt-3">Loading group...</p>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="error && !loading" class="alert alert-danger">
+    <strong>Error:</strong> {{ error }}
+    <a routerLink="/groups" class="btn btn-link">Back to Groups</a>
+  </div>
+
+  <!-- Group Content -->
+  <div *ngIf="!loading && !error && group">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-3">
+      <div>
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-2">
+            <li class="breadcrumb-item"><a routerLink="/groups">Groups</a></li>
+            <li class="breadcrumb-item active">{{ group.name }}</li>
+          </ol>
+        </nav>
+        <h1 class="h2 mb-1">
+          <span class="me-2">👥</span>{{ group.name }}
+        </h1>
+        <p *ngIf="group.description" class="text-muted mb-2">{{ group.description }}</p>
+        <div class="d-flex align-items-center gap-3">
+          <span class="badge" [ngClass]="getRoleBadgeClass(group.currentUserRole || '')">
+            {{ getRoleIcon(group.currentUserRole || '') }} {{ group.currentUserRole }}
+          </span>
+          <small class="text-muted">Created {{ formatDate(group.createdAt || '') }}</small>
+        </div>
+      </div>
+      <div class="d-flex gap-2">
+        <button class="btn btn-outline-danger" (click)="confirmLeaveGroup()">
+          Leave Group
+        </button>
+      </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <div class="card stat-card" [class.active]="activeTab === 'members'" (click)="setActiveTab('members')">
+          <div class="card-body d-flex align-items-center">
+            <span class="stat-icon me-3">👥</span>
+            <div>
+              <div class="stat-value">{{ members.length }}</div>
+              <div class="stat-label">Members</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card stat-card" [class.active]="activeTab === 'sites'" (click)="setActiveTab('sites')">
+          <div class="card-body d-flex align-items-center">
+            <span class="stat-icon me-3">📍</span>
+            <div>
+              <div class="stat-value">{{ sites.length }}</div>
+              <div class="stat-label">Sites</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card stat-card" [class.active]="activeTab === 'projects'" (click)="setActiveTab('projects')">
+          <div class="card-body d-flex align-items-center">
+            <span class="stat-icon me-3">📋</span>
+            <div>
+              <div class="stat-value">{{ projects.length }}</div>
+              <div class="stat-label">Projects</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <ul class="nav nav-tabs mb-4">
+      <li class="nav-item">
+        <button class="nav-link" [class.active]="activeTab === 'members'" (click)="setActiveTab('members')">
+          👥 Members
+        </button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link" [class.active]="activeTab === 'sites'" (click)="setActiveTab('sites')">
+          📍 Sites
+        </button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link" [class.active]="activeTab === 'projects'" (click)="setActiveTab('projects')">
+          📋 Projects
+        </button>
+      </li>
+    </ul>
+
+    <!-- Members Tab -->
+    <div *ngIf="activeTab === 'members'" class="tab-content">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0">Group Members</h5>
+        <button *ngIf="isAdmin" class="btn btn-success btn-sm" (click)="openAddMemberModal()">
+          <span class="me-1">+</span> Add Member
+        </button>
+      </div>
+
+      <div *ngIf="members.length === 0" class="text-center py-4 text-muted">
+        No members found.
+      </div>
+
+      <div class="list-group">
+        <div *ngFor="let member of members" class="list-group-item d-flex justify-content-between align-items-center">
+          <div class="d-flex align-items-center">
+            <div class="member-avatar me-3">
+              {{ member.userEmail.charAt(0).toUpperCase() }}
+            </div>
+            <div>
+              <div class="fw-medium">
+                {{ member.userEmail }}
+                <span *ngIf="isCurrentUser(member.userId)" class="badge bg-secondary ms-2">You</span>
+              </div>
+              <small class="text-muted">{{ member.userEmail }}</small>
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <!-- Role Badge/Select -->
+            <span *ngIf="!isAdmin || isCurrentUser(member.userId)" class="badge" [ngClass]="getRoleBadgeClass(member.role)">
+              {{ getRoleIcon(member.role) }} {{ member.role }}
+            </span>
+            <select
+              *ngIf="isAdmin && !isCurrentUser(member.userId)"
+              class="form-select form-select-sm role-select"
+              [ngModel]="member.role"
+              (ngModelChange)="updateMemberRole(member, $event)"
+              [disabled]="updatingRole === member.userId"
+            >
+              <option value="MEMBER">👤 Member</option>
+              <option value="REVIEWER">✓ Reviewer</option>
+              <option value="ADMIN">👑 Admin</option>
+            </select>
+
+            <!-- Remove Button -->
+            <button
+              *ngIf="isAdmin && !isCurrentUser(member.userId)"
+              class="btn btn-outline-danger btn-sm"
+              (click)="confirmRemoveMember(member)"
+              title="Remove member"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sites Tab -->
+    <div *ngIf="activeTab === 'sites'" class="tab-content">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0">Survey Sites</h5>
+        <button *ngIf="isAdmin || isReviewer" class="btn btn-success btn-sm" (click)="openAddSiteModal()">
+          <span class="me-1">+</span> Add Site
+        </button>
+      </div>
+
+      <div *ngIf="sites.length === 0" class="text-center py-4 text-muted">
+        <p>No sites defined for this group yet.</p>
+        <button *ngIf="isAdmin || isReviewer" class="btn btn-outline-success" (click)="openAddSiteModal()">
+          Add Your First Site
+        </button>
+      </div>
+
+      <div class="row g-3">
+        <div *ngFor="let site of sites" class="col-md-6 col-lg-4">
+          <div class="card h-100">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-start">
+                <h6 class="card-title mb-1">
+                  <span class="me-1">📍</span> {{ site.name }}
+                </h6>
+                <span *ngIf="!site.isActive" class="badge bg-secondary">Inactive</span>
+              </div>
+              <p *ngIf="site.description" class="card-text small text-muted mb-2">
+                {{ site.description | slice:0:80 }}{{ site.description && site.description.length > 80 ? '...' : '' }}
+              </p>
+              <div class="site-meta small text-muted">
+                <div *ngIf="site.county">📍 {{ site.county }}</div>
+                
+                <div *ngIf="site.surveyCount">📋 {{ site.surveyCount }} surveys</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Projects Tab -->
+    <div *ngIf="activeTab === 'projects'" class="tab-content">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0">Research Projects</h5>
+        <button *ngIf="isAdmin" class="btn btn-success btn-sm" (click)="openAddProjectModal()">
+          <span class="me-1">+</span> Add Project
+        </button>
+      </div>
+
+      <div *ngIf="projects.length === 0" class="text-center py-4 text-muted">
+        <p>No projects defined for this group yet.</p>
+        <button *ngIf="isAdmin" class="btn btn-outline-success" (click)="openAddProjectModal()">
+          Create Your First Project
+        </button>
+      </div>
+
+      <div class="row g-3">
+  <div *ngFor="let project of projects" class="col-md-6">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start">
+          <h6 class="card-title mb-1">
+            <span class="me-1">📋</span> {{ project.name }}
+          </h6>
+          <span *ngIf="!project.isActive" class="badge bg-secondary">Inactive</span>
+        </div>
+
+        <p *ngIf="project.description" class="card-text small text-muted mb-2">
+          {{ project.description | slice:0:100 }}{{ project.description && project.description.length > 100 ? '...' : '' }}
+        </p>
+
+        <div class="project-meta small mb-3">
+          <span *ngIf="project.startDate" class="text-muted me-3">
+            📅 {{ formatDate(project.startDate) }}
+            <span *ngIf="project.endDate"> - {{ formatDate(project.endDate) }}</span>
+          </span>
+          <span *ngIf="project.surveyCount" class="text-muted me-3">
+            📋 {{ project.surveyCount }} surveys
+          </span>
+          <span *ngIf="project.observationCount" class="text-muted">
+            🦋 {{ project.observationCount }} observations
+          </span>
+        </div>
+
+        <!-- Actions -->
+        <div class="d-flex gap-2 flex-wrap">
+          <a class="btn btn-outline-success btn-sm"
+             [routerLink]="['/review-queue']"
+             [queryParams]="{ projectId: project.id }">
+            Review Queue
+          </a>
+
+          <!-- Optional: if you have a project page route later -->
+          <!-- Open Project removed (no route exists) -->
+</div>
+      </div>
+    </div>
+  </div>
+</div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Member Modal -->
+<div *ngIf="showAddMemberModal" class="modal-backdrop fade show"></div>
+<div *ngIf="showAddMemberModal" class="modal fade show d-block" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Add Member</h5>
+        <button type="button" class="btn-close" (click)="closeAddMemberModal()" [disabled]="addingMember"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label for="memberEmail" class="form-label">Email Address <span class="text-danger">*</span></label>
+          <input
+            type="email"
+            class="form-control"
+            id="memberEmail"
+            [(ngModel)]="newMember.email"
+            placeholder="user@example.com"
+            [disabled]="addingMember"
+          >
+        </div>
+        <div class="mb-3">
+          <label for="memberRole" class="form-label">Role</label>
+          <select class="form-select" id="memberRole" [(ngModel)]="newMember.role" [disabled]="addingMember">
+            <option value="MEMBER">👤 Member</option>
+            <option value="REVIEWER">✓ Reviewer</option>
+            <option value="ADMIN">👑 Admin</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeAddMemberModal()" [disabled]="addingMember">Cancel</button>
+        <button type="button" class="btn btn-success" (click)="addMember()" [disabled]="addingMember || !newMember.email.trim()">
+          <span *ngIf="addingMember" class="spinner-border spinner-border-sm me-2"></span>
+          {{ addingMember ? 'Adding...' : 'Add Member' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Site Modal -->
+<div *ngIf="showAddSiteModal" class="modal-backdrop fade show"></div>
+<div *ngIf="showAddSiteModal" class="modal fade show d-block" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Add Site</h5>
+        <button type="button" class="btn-close" (click)="closeAddSiteModal()" [disabled]="addingSite"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label for="siteName" class="form-label">Site Name <span class="text-danger">*</span></label>
+          <input
+            type="text"
+            class="form-control"
+            id="siteName"
+            [(ngModel)]="newSite.name"
+            placeholder="e.g., Shaw Nature Reserve"
+            [disabled]="addingSite"
+          >
+        </div>
+        <div class="mb-3">
+          <label for="siteDescription" class="form-label">Description</label>
+          <textarea
+            class="form-control"
+            id="siteDescription"
+            [(ngModel)]="newSite.description"
+            rows="2"
+            placeholder="Brief description of the site"
+            [disabled]="addingSite"
+          ></textarea>
+        </div>
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label for="siteCounty" class="form-label">County</label>
+            <input
+              type="text"
+              class="form-control"
+              id="siteCounty"
+              [(ngModel)]="newSite.county"
+              placeholder="e.g., St. Louis"
+              [disabled]="addingSite"
+            >
+          </div>
+          <div class="col-md-6 mb-3">
+            <label for="siteHabitat" class="form-label">Habitat Type</label>
+            <input
+              type="text"
+              class="form-control"
+              id="siteHabitat"
+              [(ngModel)]="newSite.habitatType"
+              placeholder="e.g., Prairie, Woodland"
+              [disabled]="addingSite"
+            >
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeAddSiteModal()" [disabled]="addingSite">Cancel</button>
+        <button type="button" class="btn btn-success" (click)="addSite()" [disabled]="addingSite || !newSite.name.trim()">
+          <span *ngIf="addingSite" class="spinner-border spinner-border-sm me-2"></span>
+          {{ addingSite ? 'Creating...' : 'Create Site' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Project Modal -->
+<div *ngIf="showAddProjectModal" class="modal-backdrop fade show"></div>
+<div *ngIf="showAddProjectModal" class="modal fade show d-block" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Create Project</h5>
+        <button type="button" class="btn-close" (click)="closeAddProjectModal()" [disabled]="addingProject"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label for="projectName" class="form-label">Project Name <span class="text-danger">*</span></label>
+          <input
+            type="text"
+            class="form-control"
+            id="projectName"
+            [(ngModel)]="newProject.name"
+            placeholder="e.g., 2025 Monarch Survey"
+            [disabled]="addingProject"
+          >
+        </div>
+        <div class="mb-3">
+          <label for="projectDescription" class="form-label">Description</label>
+          <textarea
+            class="form-control"
+            id="projectDescription"
+            [(ngModel)]="newProject.description"
+            rows="3"
+            placeholder="What is this project about?"
+            [disabled]="addingProject"
+          ></textarea>
+        </div>
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label for="projectStart" class="form-label">Start Date</label>
+            <input
+              type="date"
+              class="form-control"
+              id="projectStart"
+              [(ngModel)]="newProject.startDate"
+              [disabled]="addingProject"
+            >
+          </div>
+          <div class="col-md-6 mb-3">
+            <label for="projectEnd" class="form-label">End Date</label>
+            <input
+              type="date"
+              class="form-control"
+              id="projectEnd"
+              [(ngModel)]="newProject.endDate"
+              [disabled]="addingProject"
+            >
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeAddProjectModal()" [disabled]="addingProject">Cancel</button>
+        <button type="button" class="btn btn-success" (click)="addProject()" [disabled]="addingProject || !newProject.name.trim()">
+          <span *ngIf="addingProject" class="spinner-border spinner-border-sm me-2"></span>
+          {{ addingProject ? 'Creating...' : 'Create Project' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Leave Group Confirmation -->
+<div *ngIf="showLeaveConfirm" class="modal-backdrop fade show"></div>
+<div *ngIf="showLeaveConfirm" class="modal fade show d-block" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Leave Group?</h5>
+        <button type="button" class="btn-close" (click)="cancelLeaveGroup()" [disabled]="leaving"></button>
+      </div>
+      <div class="modal-body">
+        <p>Are you sure you want to leave <strong>{{ group?.name }}</strong>?</p>
+        <p class="text-muted small mb-0">You will lose access to this group's sites, projects, and shared data.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="cancelLeaveGroup()" [disabled]="leaving">Cancel</button>
+        <button type="button" class="btn btn-danger" (click)="leaveGroup()" [disabled]="leaving">
+          <span *ngIf="leaving" class="spinner-border spinner-border-sm me-2"></span>
+          {{ leaving ? 'Leaving...' : 'Leave Group' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Remove Member Confirmation -->
+<div *ngIf="showRemoveMemberConfirm" class="modal-backdrop fade show"></div>
+<div *ngIf="showRemoveMemberConfirm" class="modal fade show d-block" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Remove Member?</h5>
+        <button type="button" class="btn-close" (click)="cancelRemoveMember()" [disabled]="removingMember"></button>
+      </div>
+      <div class="modal-body">
+        <p>Are you sure you want to remove <strong>{{ memberToRemove?.userEmail }}</strong> from this group?</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="cancelRemoveMember()" [disabled]="removingMember">Cancel</button>
+        <button type="button" class="btn btn-danger" (click)="removeMember()" [disabled]="removingMember">
+          <span *ngIf="removingMember" class="spinner-border spinner-border-sm me-2"></span>
+          {{ removingMember ? 'Removing...' : 'Remove Member' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
